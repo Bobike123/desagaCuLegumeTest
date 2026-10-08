@@ -334,7 +334,7 @@
               <div>
                 <div class="empty-title">Coșul este gol</div>
                 <div class="empty-sub">
-                  Alege produse disponibile azi sau sună pentru stocul actual. Produsele din coș pot fi finalizate cu ridicare sau livrare.
+                  Alege produse disponibile azi sau sună pentru stocul actual. Comenzile se ridică de la rulota DeSaga.
                 </div>
                 <div class="empty-actions">
                   <a href="/produse" class="btn btn-accent"><i class="bi bi-box"></i> Vezi produsele</a>
@@ -374,18 +374,10 @@
 
           <div class="summary-row"><span>Subtotal</span><strong>{formatMoney(subtotal)}</strong></div>
           <div class="summary-row">
-            <span>{checkoutForm.deliveryMethod === 'delivery' ? 'Livrare' : 'Ridicare'}</span>
+            <span>Ridicare</span>
             <strong>{formatMoney(shippingFee)}</strong>
           </div>
           <div class="summary-row summary-row--total"><span>Total estimat</span><strong>{formatMoney(total)}</strong></div>
-
-          {#if checkoutForm.deliveryMethod === 'delivery' && subtotal > 0 && remainingForFreeDelivery > 0}
-            <div class="delivery-hint">
-              Adaugă produse de {formatMoney(remainingForFreeDelivery)} pentru livrare gratuită.
-            </div>
-          {:else if checkoutForm.deliveryMethod === 'delivery' && subtotal >= shippingRules.freeDeliveryThreshold}
-            <div class="delivery-hint success">Livrare gratuită aplicată.</div>
-          {/if}
 
           {#if $auth.isAdmin}
             <div class="alert alert-warning mt-3 mb-0">Administratorii nu pot plasa comenzi.</div>
@@ -403,41 +395,11 @@
                 <span>Email <small>(opțional)</small></span>
                 <input class="form-control" type="email" autocomplete="email" bind:value={checkoutForm.email} />
               </label>
-              <label>
-                <span>Metodă primire</span>
-                <select class="form-select" bind:value={checkoutForm.deliveryMethod}>
-                  <option value="pickup">Ridicare de la rulota DeSaga</option>
-                  <option value="delivery">Livrare în Cluj-Napoca</option>
-                </select>
-              </label>
-              <input type="hidden" bind:value={checkoutForm.paymentMethod} />
-
-              {#if checkoutForm.deliveryMethod === 'pickup'}
-                <div class="pickup-box">
-                  <strong>Ridicare:</strong> Str. Constantin Brâncuși nr. 153, Cluj-Napoca. Program L–V, 9:00–18:00.
-                </div>
-              {:else}
-                <label>
-                  <span>Adresa</span>
-                  <input class="form-control" autocomplete="street-address" bind:value={checkoutForm.addressLine1} required />
-                </label>
-                <label>
-                  <span>Detalii adresă</span>
-                  <input class="form-control" placeholder="Bloc, scară, etaj, reper" bind:value={checkoutForm.addressLine2} />
-                </label>
-                <label>
-                  <span>Oraș</span>
-                  <input class="form-control" autocomplete="address-level2" bind:value={checkoutForm.city} required />
-                </label>
-                <label>
-                  <span>Județ</span>
-                  <input class="form-control" autocomplete="address-level1" bind:value={checkoutForm.stateRegion} />
-                </label>
-                <label>
-                  <span>Cod poștal</span>
-                  <input class="form-control" autocomplete="postal-code" bind:value={checkoutForm.postalCode} required />
-                </label>
-              {/if}
+              <div class="pickup-box">
+                <strong>Ridicare:</strong> Str. Constantin Brâncuși nr. 153, Cluj-Napoca. Program L–V, 9:00–18:00.
+                <br />
+                <strong>Plată:</strong> numerar, la ridicare. Nu se plătește online sau cu cardul.
+              </div>
 
               <label>
                 <span>Observații</span>
@@ -634,7 +596,6 @@
     font-size: 1.08rem;
   }
 
-  .delivery-hint,
   .checkout-note,
   .pickup-box,
   .summary-empty {
@@ -645,11 +606,6 @@
     border: 1px solid rgba(181, 42, 47, 0.16);
     color: rgba(0, 0, 0, 0.72);
     font-size: 0.9rem;
-  }
-
-  .delivery-hint.success {
-    background: rgba(25, 135, 84, 0.08);
-    border-color: rgba(25, 135, 84, 0.18);
   }
 
   .checkoutForm {

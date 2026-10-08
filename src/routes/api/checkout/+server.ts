@@ -76,9 +76,9 @@ export async function POST({ locals, request }) {
         pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
       }) ||
       (locals.user?.email ?? '');
-    const deliveryMethod = enumField(body, 'deliveryMethod', ['PICKUP', 'DELIVERY'], 'PICKUP').toLowerCase() as
-      | 'pickup'
-      | 'delivery';
+    // Pickup is the only supported fulfillment method.
+    enumField(body, 'deliveryMethod', ['PICKUP'], 'PICKUP');
+    const deliveryMethod = 'pickup';
     const customerMessage = stringField(body, 'customerMessage', {
       max: LIMITS.message,
       fieldLabel: 'Mesajul',
@@ -104,10 +104,6 @@ export async function POST({ locals, request }) {
       fieldLabel: 'Țara',
       pattern: /^[A-Z]{2}$/i,
     }).toUpperCase();
-
-    if (deliveryMethod === 'delivery' && (!addressLine1 || !city || !postalCode)) {
-      return json({ error: 'Adresa de livrare este incompletă.' }, { status: 400 });
-    }
 
     const idempotencyKey = requireIdempotencyKey(body.idempotencyKey ?? request.headers.get('idempotency-key'));
     const admin = createAdminClient();
