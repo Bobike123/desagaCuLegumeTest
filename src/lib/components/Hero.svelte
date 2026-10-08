@@ -4,6 +4,9 @@
   // heavy green scrim (unreadable, and the scrim fought the red brand), the
   // copy now sits on paper beside the photo. The photograph gets to be a
   // photograph, and the text gets real contrast instead of a text-shadow.
+  import HeroSlideshow from '$lib/components/HeroSlideshow.svelte';
+  import type { HeroSlide } from '$lib/hero-slides';
+
   export let title = 'DeSaga cu Legume';
   export let subtitle = 'Local, Gustos, Sănătos';
   export let backgroundImage = '';
@@ -18,8 +21,13 @@
       most pages use it for. */
   export let secondaryIcon = 'bi-telephone';
   export let facts: ReadonlyArray<{ icon: string; label: string; href?: string }> = [];
+  /** Optional. With two or more slides the photo panel becomes a slow
+      gallery instead of a single still. `backgroundImage` stays the
+      fallback, so the pages that pass no slides are unaffected. */
+  export let slides: HeroSlide[] = [];
 
-  $: hasMedia = Boolean(backgroundImage);
+  $: showSlideshow = slides.length > 1;
+  $: hasMedia = showSlideshow || Boolean(backgroundImage);
 </script>
 
 <section class="hero" class:hero--plain={!hasMedia} style={`--media-min-height: ${height};`}>
@@ -49,8 +57,12 @@
     </div>
 
     {#if hasMedia}
-      <div class="hero-media">
-        <img src={backgroundImage} alt="" loading="eager" fetchpriority="high" decoding="async" />
+      <div class="hero-media" class:hero-media--show={showSlideshow}>
+        {#if showSlideshow}
+          <HeroSlideshow {slides} alt={title} />
+        {:else}
+          <img src={backgroundImage} alt="" loading="eager" fetchpriority="high" decoding="async" />
+        {/if}
       </div>
     {/if}
   </div>
@@ -154,6 +166,13 @@
     outline: none;
   }
 
+  /* The slideshow fills its box absolutely, so unlike the plain <img> it
+     brings no intrinsic height with it. The media box has to state the same
+     ratios the still image gets from `aspect-ratio` below. */
+  .hero-media--show {
+    aspect-ratio: 16 / 10;
+  }
+
   .hero-facts {
     border-top: 1px solid var(--line);
     background: var(--paper);
@@ -201,6 +220,10 @@
     .hero-media img {
       aspect-ratio: 21 / 9;
     }
+
+    .hero-media--show {
+      aspect-ratio: 21 / 9;
+    }
   }
 
   @media (min-width: 768px) {
@@ -238,6 +261,12 @@
        stranded in dead space. */
     .hero-media {
       min-height: var(--media-min-height, 400px);
+    }
+
+    /* Two columns: the copy sets the row height and the photo panel stretches
+       to match it, so the ratio has to let go here. */
+    .hero-media--show {
+      aspect-ratio: auto;
     }
 
     .hero-media img {

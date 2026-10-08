@@ -1,0 +1,200 @@
+
+=================== catalog list, category filter (GET /api/products?category=legume&limit=100): page query + exact count
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1574.50..1574.75 rows=100 width=237) (actual rows=100 loops=1)
+   Buffers: shared hit=783
+   ->  Sort  (cost=1574.50..1598.85 rows=9742 width=237) (actual rows=100 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 52kB
+         Buffers: shared hit=783
+         ->  WindowAgg  (cost=1202.04..1202.16 rows=9742 width=237) (actual rows=9720 loops=1)
+               Buffers: shared hit=780
+               ->  Seq Scan on products  (cost=0.00..1080.39 rows=9742 width=229) (actual rows=9720 loops=1)
+                     Filter: ((deleted_at IS NULL) AND (status = ANY ('{ACTIVE,OUT_OF_STOCK}'::product_status[])) AND (category_id = 3))
+                     Rows Removed by Filter: 10280
+                     Buffers: shared hit=780
+ Planning:
+   Buffers: shared hit=267 read=7 dirtied=2
+   I/O Timings: shared read=1.693
+ Planning Time: 3.443 ms
+ Execution Time: 50.513 ms
+(17 rows)
+
+
+=================== catalog list, all categories (GET /api/products?limit=100)
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1849.47..1849.72 rows=100 width=42) (actual rows=100 loops=1)
+   Buffers: shared hit=783
+   ->  Sort  (cost=1849.47..1886.15 rows=14670 width=42) (actual rows=100 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 32kB
+         Buffers: shared hit=783
+         ->  WindowAgg  (cost=1288.71..1288.80 rows=14670 width=42) (actual rows=14746 loops=1)
+               Buffers: shared hit=780
+               ->  Seq Scan on products  (cost=0.00..1105.42 rows=14670 width=34) (actual rows=14746 loops=1)
+                     Filter: ((deleted_at IS NULL) AND (status = ANY ('{ACTIVE,OUT_OF_STOCK}'::product_status[])) AND (category_id = ANY ('{1,2,3}'::bigint[])))
+                     Rows Removed by Filter: 5254
+                     Buffers: shared hit=780
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 1.873 ms
+ Execution Time: 35.027 ms
+(16 rows)
+
+
+=================== admin order list, no filter (GET /api/orders?limit=50&page=1)
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Limit  (cost=9279.62..9279.74 rows=50 width=105) (actual rows=50 loops=1)
+   Buffers: shared hit=57 read=3571, temp read=2001 written=1406
+   I/O Timings: shared read=39.538, temp read=6.357 write=11.984
+   ->  Sort  (cost=9279.62..9533.33 rows=101484 width=105) (actual rows=50 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 31kB
+         Buffers: shared hit=57 read=3571, temp read=2001 written=1406
+         I/O Timings: shared read=39.538, temp read=6.357 write=11.984
+         ->  WindowAgg  (cost=5908.33..5908.39 rows=101484 width=105) (actual rows=100989 loops=1)
+               Buffers: shared hit=54 read=3571, temp read=2001 written=1406
+               I/O Timings: shared read=39.538, temp read=6.357 write=11.984
+               ->  Seq Scan on orders  (cost=0.00..4639.84 rows=101484 width=97) (actual rows=100989 loops=1)
+                     Buffers: shared hit=54 read=3571
+                     I/O Timings: shared read=39.538
+ Planning:
+   Buffers: shared hit=240 read=1
+   I/O Timings: shared read=0.183
+ Planning Time: 1.373 ms
+ Execution Time: 350.093 ms
+(19 rows)
+
+
+=================== admin order list, deep page (page=1000)
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Limit  (cost=13192.78..13192.90 rows=50 width=29) (actual rows=50 loops=1)
+   Buffers: shared hit=3628, temp read=518 written=519
+   I/O Timings: temp read=1.644 write=2.930
+   ->  Sort  (cost=13067.90..13321.61 rows=101484 width=29) (actual rows=50000 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: external merge  Disk: 4144kB
+         Buffers: shared hit=3628, temp read=518 written=519
+         I/O Timings: temp read=1.644 write=2.930
+         ->  Seq Scan on orders  (cost=0.00..4639.84 rows=101484 width=29) (actual rows=100989 loops=1)
+               Buffers: shared hit=3625
+ Planning:
+   Buffers: shared hit=217
+ Planning Time: 1.565 ms
+ Execution Time: 142.704 ms
+(14 rows)
+
+
+=================== admin order list, status filter
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=4844.50..4844.62 rows=50 width=37) (actual rows=50 loops=1)
+   Buffers: shared hit=3628 read=73
+   I/O Timings: shared read=7.681
+   ->  Sort  (cost=4844.50..4880.54 rows=14417 width=37) (actual rows=50 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 30kB
+         Buffers: shared hit=3628 read=73
+         I/O Timings: shared read=7.681
+         ->  WindowAgg  (cost=4365.30..4365.57 rows=14417 width=37) (actual rows=15274 loops=1)
+               Buffers: shared hit=3625 read=73
+               I/O Timings: shared read=7.681
+               ->  Bitmap Heap Scan on orders  (cost=380.15..4185.36 rows=14417 width=29) (actual rows=15274 loops=1)
+                     Recheck Cond: (status = 'PLACED'::order_status)
+                     Heap Blocks: exact=3625
+                     Buffers: shared hit=3625 read=73
+                     I/O Timings: shared read=7.681
+                     ->  Bitmap Index Scan on orders_status_created_idx  (cost=0.00..376.55 rows=14417 width=0) (actual rows=15276 loops=1)
+                           Index Cond: (status = 'PLACED'::order_status)
+                           Buffers: shared read=73
+                           I/O Timings: shared read=7.681
+ Planning:
+   Buffers: shared hit=220
+ Planning Time: 1.074 ms
+ Execution Time: 56.245 ms
+(24 rows)
+
+
+=================== customer order history (GET /api/orders?limit=100)
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=6.44..12.47 rows=2 width=37) (actual rows=2 loops=1)
+   Buffers: shared hit=5 read=3
+   I/O Timings: shared read=0.384
+   ->  WindowAgg  (cost=6.44..12.47 rows=2 width=37) (actual rows=2 loops=1)
+         Buffers: shared hit=5 read=3
+         I/O Timings: shared read=0.384
+         ->  Index Scan using orders_user_created_idx on orders  (cost=0.42..12.44 rows=2 width=29) (actual rows=2 loops=1)
+               Index Cond: (user_id = 12345)
+               Buffers: shared hit=5 read=3
+               I/O Timings: shared read=0.384
+ Planning:
+   Buffers: shared hit=228
+ Planning Time: 1.614 ms
+ Execution Time: 0.748 ms
+(14 rows)
+
+
+=================== resolve_session RPC
+                                            QUERY PLAN                                            
+--------------------------------------------------------------------------------------------------
+ Function Scan on resolve_session  (cost=0.25..10.25 rows=1000 width=212) (actual rows=0 loops=1)
+   Buffers: shared hit=1552 read=31
+   I/O Timings: shared read=5.838
+ Planning Time: 0.132 ms
+ Execution Time: 17.109 ms
+(5 rows)
+
+
+=================== product images for a page of 100
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2382.63..2383.13 rows=200 width=38) (actual rows=194 loops=1)
+   Sort Key: product_images.product_id, product_images.sort_order
+   Sort Method: quicksort  Memory: 35kB
+   Buffers: shared hit=790 read=454 dirtied=2
+   I/O Timings: shared read=5.104
+   ->  Hash Semi Join  (cost=1412.76..2374.99 rows=200 width=38) (actual rows=194 loops=1)
+         Hash Cond: (product_images.product_id = "ANY_subquery".product_id)
+         Buffers: shared hit=784 read=454 dirtied=2
+         I/O Timings: shared read=5.104
+         ->  Seq Scan on product_images  (cost=0.00..855.00 rows=40000 width=38) (actual rows=39002 loops=1)
+               Buffers: shared hit=1 read=454 dirtied=2
+               I/O Timings: shared read=5.104
+         ->  Hash  (cost=1411.51..1411.51 rows=100 width=8) (actual rows=100 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 12kB
+               Buffers: shared hit=783
+               ->  Subquery Scan on "ANY_subquery"  (cost=1410.26..1411.51 rows=100 width=8) (actual rows=100 loops=1)
+                     Buffers: shared hit=783
+                     ->  Limit  (cost=1410.26..1410.51 rows=100 width=16) (actual rows=100 loops=1)
+                           Buffers: shared hit=783
+                           ->  Sort  (cost=1410.26..1435.12 rows=9941 width=16) (actual rows=100 loops=1)
+                                 Sort Key: products.created_at DESC
+                                 Sort Method: top-N heapsort  Memory: 29kB
+                                 Buffers: shared hit=783
+                                 ->  Seq Scan on products  (cost=0.00..1030.33 rows=9941 width=16) (actual rows=9920 loops=1)
+                                       Filter: (category_id = 3)
+                                       Rows Removed by Filter: 10080
+                                       Buffers: shared hit=780
+ Planning:
+   Buffers: shared hit=278 read=8
+   I/O Timings: shared read=1.476
+ Planning Time: 3.937 ms
+ Execution Time: 25.501 ms
+(32 rows)
+
+
+=================== rate limit consume (1 check)
+                                            QUERY PLAN                                             
+---------------------------------------------------------------------------------------------------
+ Function Scan on consume_rate_limit  (cost=0.25..10.25 rows=1000 width=9) (actual rows=1 loops=1)
+   Buffers: shared hit=365 read=16 dirtied=4
+   I/O Timings: shared read=1.770
+ Planning Time: 0.079 ms
+ Execution Time: 4.752 ms
+(5 rows)
+

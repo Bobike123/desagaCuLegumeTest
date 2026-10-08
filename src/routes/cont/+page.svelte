@@ -212,7 +212,7 @@
     width: fit-content;
     padding: 0.65rem 0.85rem;
     border-radius: var(--radius-sm);
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--desaga-border);
     box-shadow: var(--desaga-shadow-sm);
     font-weight: 600;
@@ -233,7 +233,7 @@
     margin-bottom: 1rem;
     padding: 0.35rem;
     border-radius: var(--radius-sm);
-    background: rgba(15, 23, 42, 0.05);
+    background: var(--paper-2);
   }
 
   .auth-tabs button {
@@ -242,11 +242,11 @@
     padding: 0.7rem 0.9rem;
     background: transparent;
     font-weight: 700;
-    color: rgba(20, 33, 43, 0.68);
+    color: var(--ink-2);
   }
 
   .auth-tabs button.active {
-    background: #fff;
+    background: var(--surface);
     color: var(--desaga-blue);
     box-shadow: var(--desaga-shadow-sm);
   }
@@ -265,7 +265,7 @@
     display: block;
     margin-bottom: 0.35rem;
     font-weight: 600;
-    color: rgba(20, 33, 43, 0.78);
+    color: var(--ink-2);
   }
 
   small {

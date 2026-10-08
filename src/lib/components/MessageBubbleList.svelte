@@ -26,11 +26,11 @@
     padding: 0.85rem;
     border-radius: var(--desaga-radius-md, 12px);
     font-size: 0.9rem;
-    border: 1px solid var(--desaga-border, rgba(0, 0, 0, 0.08));
+    border: 1px solid var(--line);
   }
 
   .msg-other {
-    background: rgba(15, 23, 42, 0.04);
+    background: var(--paper-2);
     align-self: flex-start;
   }
 
@@ -44,8 +44,8 @@
     max-width: min(640px, 94%);
     align-self: center;
     text-align: center;
-    background: rgba(100, 116, 139, 0.08);
-    color: rgba(20, 33, 43, 0.72);
+    background: var(--paper-2);
+    color: var(--ink-2);
   }
 
   .msg-system .msg-meta {
@@ -57,14 +57,14 @@
     justify-content: space-between;
     gap: 1rem;
     font-size: 0.8rem;
-    color: var(--desaga-muted, rgba(0, 0, 0, 0.62));
+    color: var(--ink-3);
     margin-bottom: 6px;
   }
 
   .msg-body {
     white-space: pre-wrap;
     word-break: break-word;
-    color: rgba(20, 33, 43, 0.86);
+    color: var(--ink);
     line-height: 1.45;
   }
 </style>

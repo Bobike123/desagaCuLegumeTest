@@ -5,6 +5,7 @@
   import { getAllProducts, sortProductPriority, type Product } from '$lib/stores/products';
   import { getAllEvents, type Event } from '$lib/stores/events';
   import { PRODUCT_CATEGORIES, categoryMeta } from '$lib/categories';
+  import { buildProductHeroSlides } from '$lib/hero-slides';
   import { onMount } from 'svelte';
 
   let products: Product[] = [];
@@ -14,6 +15,7 @@
   let sortedProducts: Product[] = [];
 
   const heroTitle = 'Legume locale, proaspete, în\u00A0Cluj\u2011Napoca';
+  const heroImage = '/images/home/hero-produse-locale.jpg';
 
   const contact = {
     phone: '+40 729 969 822',
@@ -21,6 +23,18 @@
     address: 'Str. Constantin Brâncuși nr. 153, Cluj\u2011Napoca',
     shortAddress: 'Brâncuși 153',
     schedule: 'L–V: 9:00–18:00',
+  };
+
+  // The house photograph leads so the largest paint is a local file already on
+  // disk, then the hero rolls into whatever is actually in stock today. It
+  // carries a label like every other slide so the caption plate does not pop
+  // into existence on the second photo. Declared after `contact` - it reads it.
+  const heroLeadSlide = {
+    url: heroImage,
+    label: 'Rulota DeSaga',
+    meta: `${contact.shortAddress} · ${contact.schedule}`,
+    href: '/contact',
+    alt: 'Legume proaspete la standul DeSaga cu Legume din Cluj-Napoca',
   };
 
   const heroFacts = [
@@ -113,6 +127,9 @@
     title: category.name,
     products: sortedProducts.filter((product) => productCategorySlug(product) === category.slug),
   })).filter((bucket) => bucket.products.length > 0);
+  // sortedProducts already puts in-stock first, then priority order, so the
+  // hero shows the same goods the stock list below leads with.
+  $: heroSlides = buildProductHeroSlides(sortedProducts, { leadSlide: heroLeadSlide });
   $: availableCount = products.filter((product) => product.in_stock).length;
   $: upcoming = events.slice(0, 3);
 </script>
@@ -129,7 +146,8 @@
   eyebrow="DeSaga cu Legume"
   title={heroTitle}
   subtitle="Vezi stocul de azi, adaugă produsele în coș și ridică de la rulota DeSaga. Pentru confirmare rapidă, sună direct."
-  backgroundImage="/images/home/hero-produse-locale.jpg"
+  backgroundImage={heroImage}
+  slides={heroSlides}
   height="430px"
   primaryHref="/produse"
   primaryLabel="Vezi produsele disponibile"

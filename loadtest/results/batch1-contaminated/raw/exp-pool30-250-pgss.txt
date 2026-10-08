@@ -1,0 +1,15 @@
+WITH pgrst_source AS ( SELECT "public"."products"."product_id", "public"."products"."category_id", "public"."p|8410|16.84|141592|8410
+WITH pgrst_source AS ( SELECT "public"."products"."product_id", "public"."products"."category_id", "public"."p|6375|10.68|68109|6375
+WITH pgrst_source AS ( SELECT "public"."orders"."order_id", "public"."orders"."order_number", "public"."orders|369|53.79|19850|369
+WITH pgrst_source AS (SELECT "pgrst_call".* FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_to|10764|0.78|8431|10764
+WITH pgrst_source AS (SELECT "pgrst_call".* FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT "p_us|482|14.13|6812|482
+WITH pgrst_source AS ( SELECT "public"."product_images"."product_image_id", "public"."product_images"."product|21651|0.21|4622|21651
+WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SEL|267|15.40|4112|267
+WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SEL|2569|1.39|3562|2569
+select set_config('search_path', $1, true), set_config('role', $2, true), set_config('request.jwt.claims', $3,|143176|0.01|1810|143176
+WITH pgrst_source AS (SELECT "pgrst_call".* FROM "public"."admin_dashboard_stats"() pgrst_call) SELECT $1::big|123|13.84|1702|123
+select (select count(*) from public.products where deleted_at is null), (select count(*) from public.orders), |123|13.18|1621|123
+select coalesce( ( select jsonb_build_object( $2, c.cart_id, $3, coalesce( ( select jsonb_agg( jsonb_build_obj|3858|0.24|910|3858
+WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SEL|1022|0.88|898|1022
+WITH pgrst_source AS (INSERT INTO "public"."user_activity_events"("activity_type", "details", "ip_address", "i|3923|0.14|535|3923
+WITH pgrst_source AS ( SELECT "public"."product_categories"."category_id", "public"."product_categories"."name|21651|0.02|491|21651

@@ -141,7 +141,7 @@
   .legal-hero p {
     margin: 0 0 1rem;
     max-width: 760px;
-    color: rgba(20, 33, 43, 0.74);
+    color: var(--ink-2);
     font-size: 1.06rem;
     line-height: 1.65;
   }
@@ -173,8 +173,8 @@
 
   .legal-index,
   .legal-document {
-    background: #fff;
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     box-shadow: none;
   }
@@ -197,7 +197,7 @@
   }
 
   .legal-index a {
-    color: rgba(20, 33, 43, 0.76);
+    color: var(--ink-2);
     text-decoration: none;
     font-weight: 750;
     line-height: 1.35;
@@ -219,7 +219,7 @@
     scroll-margin-top: 110px;
     padding-bottom: 1.4rem;
     margin-bottom: 1.4rem;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    border-bottom: 1px solid var(--line);
   }
 
   .legal-section:last-child {
@@ -237,7 +237,7 @@
 
   .legal-section p,
   .legal-section li {
-    color: rgba(20, 33, 43, 0.78);
+    color: var(--ink-2);
     line-height: 1.68;
   }
 
@@ -257,7 +257,7 @@
   .table-responsive {
     overflow-x: auto;
     margin: 1rem 0;
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
   }
 
@@ -273,7 +273,7 @@
     padding: 0.82rem 0.9rem;
     text-align: left;
     vertical-align: top;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    border-bottom: 1px solid var(--line);
   }
 
   th {

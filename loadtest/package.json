@@ -1,0 +1,26 @@
+{
+	"name": "desaga-loadtest",
+	"private": true,
+	"type": "module",
+	"description": "Isolated load-test harness for DeSaga cu Legume (local Postgres + PostgREST, production build, k6). Never targets production.",
+	"scripts": {
+		"env:gen": "node scripts/gen-env.mjs",
+		"guard": "node scripts/guard.mjs",
+		"db:reset": "./scripts/db-reset.sh",
+		"db:seed": "./scripts/seed.sh",
+		"infra:up": "cd infra && docker compose up -d db rest gateway",
+		"infra:down": "cd infra && docker compose --profile scaling down -v --remove-orphans",
+		"build": "./scripts/build-app.sh",
+		"setup": "npm run env:gen && npm run db:reset && npm run db:seed && cd infra && docker compose up -d rest gateway && cd .. && npm run build",
+		"test:smoke": "node scripts/run.mjs one 100 smoke-100",
+		"test:steps": "node scripts/run.mjs steps",
+		"test:spike": "node scripts/run.mjs spike 100 2000",
+		"test:soak": "node scripts/run.mjs soak",
+		"test:stress": "node scripts/run.mjs stress",
+		"test:scaling": "node scripts/run.mjs scaling",
+		"test:deps": "node scripts/deps.mjs",
+		"explain": "./scripts/explain.sh",
+		"summary": "node scripts/report-summary.mjs",
+		"tables": "node scripts/make-tables.mjs"
+	}
+}

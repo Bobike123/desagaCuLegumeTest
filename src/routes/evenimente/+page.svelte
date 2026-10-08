@@ -260,11 +260,9 @@
 </section>
 
 <style>
-  :global(:root) {
-    --accent: var(--desaga-blue, var(--tomato-ink));
-    --accent-rgb: 36, 146, 204;
-  }
-
+  /* No local :root override here — see the note in routes/contact. This page
+     declared its own stale blue --accent-rgb, which `:global(:root)` leaked to
+     the whole document. Both now resolve from global.css. */
   .events-page {
     padding: 2.5rem 0 3.5rem;
     background: var(--paper);
@@ -292,9 +290,9 @@
   }
 
   .filter-chip {
-    border: 1px solid rgba(15, 23, 42, 0.09);
-    background: #fff;
-    color: rgba(15, 23, 42, 0.76);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
     border-radius: var(--radius-sm);
     padding: 0.58rem 0.85rem;
     display: inline-flex;
@@ -315,14 +313,14 @@
     display: flex;
     gap: 0.65rem;
     flex-wrap: wrap;
-    color: rgba(15, 23, 42, 0.65);
+    color: var(--ink-2);
     font-weight: 600;
     font-size: 0.92rem;
   }
 
   .counts span {
-    background: #fff;
-    border: 1px solid rgba(15, 23, 42, 0.07);
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     padding: 0.45rem 0.7rem;
   }
@@ -346,9 +344,9 @@
     gap: 1rem;
     padding: 1.25rem;
     border-radius: var(--radius-lg);
-    background: #fff;
-    border: 1px solid rgba(15, 23, 42, 0.07);
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.07);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 34px rgba(28, 26, 23, 0.07);
   }
 
   .empty-icon {
@@ -371,7 +369,7 @@
 
   .empty-state p {
     margin: 0.35rem 0 1rem;
-    color: rgba(15, 23, 42, 0.68);
+    color: var(--ink-2);
   }
 
   .pagination-wrap {
@@ -393,9 +391,9 @@
   .page-number {
     min-height: 40px;
     border-radius: var(--radius-sm);
-    border: 1px solid rgba(15, 23, 42, 0.1);
-    background: #fff;
-    color: rgba(15, 23, 42, 0.76);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
     font-weight: 700;
   }
 

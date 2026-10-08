@@ -68,7 +68,7 @@
 
   .legal-head p {
     margin: 0.8rem 0 0;
-    color: rgba(20, 33, 43, 0.72);
+    color: var(--ink-2);
     font-size: 1.05rem;
     line-height: 1.6;
   }
@@ -92,10 +92,10 @@
     padding: 1rem;
     color: inherit;
     text-decoration: none;
-    background: #fff;
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+    box-shadow: 0 10px 26px rgba(28, 26, 23, 0.07);
     transition:
       transform 0.2s ease,
       border-color 0.2s ease;
@@ -131,7 +131,7 @@
   }
 
   .legal-card span span {
-    color: rgba(20, 33, 43, 0.68);
+    color: var(--ink-2);
     line-height: 1.45;
   }
 

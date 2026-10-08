@@ -600,9 +600,9 @@
   }
 
   .danger-panel {
-    border-color: rgba(220, 53, 69, 0.22);
+    border-color: rgba(181, 42, 47, 0.22);
     background:
-      linear-gradient(180deg, rgba(255, 245, 245, 0.9), #fff),
+      linear-gradient(180deg, var(--tomato-wash), #fff),
       #fff;
   }
 
@@ -619,7 +619,7 @@
   .order-card {
     border: 1px solid var(--desaga-border);
     border-radius: var(--desaga-radius-md);
-    background: #fff;
+    background: var(--surface);
     overflow: hidden;
     transition: all 0.3s ease;
   }
@@ -709,7 +709,7 @@
     border: 1px solid var(--desaga-border);
     border-radius: var(--desaga-radius-md);
     padding: 0.75rem;
-    background: #fff;
+    background: var(--surface);
   }
 
   .item-row {
@@ -740,7 +740,7 @@
     border: 1px solid var(--desaga-border);
     border-radius: var(--desaga-radius-lg);
     padding: 1rem;
-    background: #fff;
+    background: var(--surface);
   }
 
   .summary-row {
@@ -792,7 +792,7 @@
     align-items: flex-start;
     padding: 1rem;
     border-radius: var(--desaga-radius-md);
-    background: rgba(15, 23, 42, 0.035);
+    background: var(--paper-2);
     border: 1px dashed var(--desaga-border-strong);
   }
 
@@ -810,7 +810,7 @@
     display: block;
     margin-bottom: 0.35rem;
     font-weight: 600;
-    color: rgba(20, 33, 43, 0.78);
+    color: var(--ink-2);
   }
 
   label small {

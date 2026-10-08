@@ -342,7 +342,7 @@
   .lead-text {
     margin: 1rem 0 0;
     font-size: 1.15rem;
-    color: rgba(0, 0, 0, 0.72);
+    color: var(--ink-2);
     line-height: 1.65;
   }
 
@@ -377,7 +377,7 @@
 
   .story-photo figcaption {
     padding: 0.7rem;
-    color: rgba(20, 33, 43, 0.74);
+    color: var(--ink-2);
     font-size: 0.86rem;
     font-weight: 600;
     line-height: 1.35;
@@ -482,7 +482,7 @@
     width: 100%;
     aspect-ratio: 16 / 8;
     object-fit: cover;
-    background: rgba(15, 23, 42, 0.05);
+    background: var(--paper-2);
     transition: filter 0.45s ease;
   }
 
@@ -507,7 +507,7 @@
 
   .tl-body p {
     margin: 0;
-    color: rgba(0, 0, 0, 0.68);
+    color: var(--ink-2);
     line-height: 1.6;
   }
 
@@ -575,7 +575,7 @@
   }
 
   .stat-card span:last-child {
-    color: rgba(0, 0, 0, 0.62);
+    color: var(--ink-3);
     font-weight: 600;
     line-height: 1.2;
     font-size: 0.9rem;
@@ -642,7 +642,7 @@
 
   .principle-card p {
     margin: 0;
-    color: rgba(0, 0, 0, 0.68);
+    color: var(--ink-2);
     line-height: 1.48;
   }
 

@@ -76,7 +76,7 @@
     background:
       radial-gradient(circle at 25% 18%, rgba(204, 237, 221, 0.36), transparent 14rem),
       linear-gradient(180deg, #fbfbfa 0%, #f8faf8 100%);
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--line);
     border-radius: var(--desaga-radius-lg, 20px);
     box-shadow: none;
     cursor: pointer;
@@ -92,7 +92,7 @@
     outline: 0;
     box-shadow:
       var(--desaga-focus-ring, 0 0 0 0.22rem rgba(181, 42, 47, 0.24)),
-      0 10px 26px rgba(15, 23, 42, 0.07);
+      0 10px 26px rgba(28, 26, 23, 0.07);
   }
 
   .map-preview::before {

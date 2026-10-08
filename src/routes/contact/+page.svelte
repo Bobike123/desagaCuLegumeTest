@@ -208,11 +208,10 @@
 </section>
 
 <style>
-  :global(:root) {
-    --accent: var(--desaga-blue, var(--tomato-ink));
-    --accent-rgb: 38, 153, 214;
-  }
-
+  /* No local :root override here. `:global(:root)` in a scoped block emits an
+     unscoped rule, so the stale --accent-rgb this used to declare (a leftover
+     blue from before the tomato re-skin) leaked to the whole document once this
+     page's CSS loaded. --accent and --accent-rgb now resolve from global.css. */
   .contact-page {
     padding: 2rem 0 3.25rem;
     background: var(--paper);
@@ -222,10 +221,10 @@
   .section-card,
   .location-card,
   .panel {
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: var(--surface);
+    border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 14px 34px rgba(28, 26, 23, 0.08);
   }
 
   .contact-intro {
@@ -258,7 +257,7 @@
   .guest-panel p,
   .method-card p {
     margin: 0.55rem 0 0;
-    color: rgba(20, 33, 43, 0.68);
+    color: var(--ink-2);
     line-height: 1.55;
   }
 
@@ -291,8 +290,8 @@
     border-radius: var(--radius);
     color: var(--desaga-heading, var(--ink));
     text-decoration: none;
-    background: rgba(15, 23, 42, 0.035);
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: var(--paper-2);
+    border: 1px solid var(--line);
   }
 
   .quick-action.primary {
@@ -370,8 +369,8 @@
     gap: 0.85rem;
     padding: 1rem;
     border-radius: var(--radius);
-    background: rgba(248, 250, 252, 0.9);
-    border: 1px solid rgba(15, 23, 42, 0.07);
+    background: var(--paper-2);
+    border: 1px solid var(--line);
   }
 
   .method-icon {
@@ -450,7 +449,7 @@
     padding: 0.68rem 0.85rem;
     border-radius: var(--radius-sm);
     color: var(--accent);
-    background: #fff;
+    background: var(--surface);
     border: 1px solid rgba(var(--accent-rgb), 0.18);
     font-weight: 700;
     text-decoration: none;
@@ -471,8 +470,8 @@
     gap: 0.75rem;
     padding: 0.85rem;
     border-radius: var(--radius);
-    background: rgba(15, 23, 42, 0.035);
-    border: 1px solid rgba(15, 23, 42, 0.06);
+    background: var(--paper-2);
+    border: 1px solid var(--line);
   }
 
   .detail-row i {
@@ -491,7 +490,7 @@
   }
 
   .detail-row span {
-    color: rgba(20, 33, 43, 0.68);
+    color: var(--ink-2);
     line-height: 1.4;
   }
 
