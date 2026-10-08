@@ -232,8 +232,14 @@ export const handle: Handle = async ({ event, resolve }) => {
   return response;
 };
 
-export const handleError: HandleServerError = ({ error, event }) => {
+export const handleError: HandleServerError = ({ error, event, status }) => {
   const requestId = crypto.randomUUID();
+
+  // Unknown URLs (bots, stale links) are expected traffic, not server errors.
+  if (status === 404) {
+    return { message: 'Pagina nu a fost găsită.', requestId };
+  }
+
   console.error('Unhandled server error', {
     requestId,
     path: event.url.pathname,

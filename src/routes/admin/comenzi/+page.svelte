@@ -42,6 +42,19 @@
     paymentStatus: string;
     fulfillmentStatus: string;
     createdAt: string;
+    deliveryMethod?: 'pickup' | 'delivery';
+    shippingAmount?: number;
+    subtotalAmount?: number;
+    shippingAddress?: {
+      fullName: string | null;
+      line1: string | null;
+      line2: string | null;
+      city: string | null;
+      region: string | null;
+      postalCode: string | null;
+    };
+    notes?: string | null;
+    items?: { productName: string; sku: string; quantity: number; unitPrice: number; lineTotal: number }[];
   };
 
   let items: OrderItem[] = [];
@@ -137,7 +150,7 @@
       error = data?.error ?? 'Nu am putut salva comanda.';
       return;
     }
-    items = items.map((row) => (row.id === item.id ? data.item : row));
+    items = items.map((row) => (row.id === item.id ? { ...row, ...data.item } : row));
     successMessage = 'Comanda a fost salvată cu succes!';
     setTimeout(() => {
       successMessage = '';
@@ -243,6 +256,41 @@
             {/if}
           </div>
 
+          {#if item.deliveryMethod}
+            <div class="deliveryBlock">
+              <span>
+                {item.deliveryMethod === 'delivery' ? 'Livrare la adresă' : 'Ridicare din rulotă'}
+                {#if item.deliveryMethod === 'delivery'}
+                  · transport {(item.shippingAmount ?? 0).toFixed(2)} {item.currency}
+                {/if}
+              </span>
+              {#if item.deliveryMethod === 'delivery' && item.shippingAddress}
+                <strong>{item.shippingAddress.fullName ?? item.customerFullName}</strong>
+                <small>
+                  {item.shippingAddress.line1}{item.shippingAddress.line2 ? `, ${item.shippingAddress.line2}` : ''}
+                </small>
+                <small>
+                  {item.shippingAddress.postalCode}
+                  {item.shippingAddress.city}{item.shippingAddress.region ? `, ${item.shippingAddress.region}` : ''}
+                </small>
+              {/if}
+              {#if item.notes}
+                <small class="orderNote">Mesaj client: {item.notes}</small>
+              {/if}
+            </div>
+          {/if}
+
+          {#if item.items?.length}
+            <ul class="itemsList">
+              {#each item.items as line}
+                <li>
+                  <span>{line.quantity} × {line.productName}</span>
+                  <span>{line.lineTotal.toFixed(2)} {item.currency}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+
           <div class="statusGrid">
             <label>
               <span>Stare comandă</span>
@@ -294,6 +342,42 @@
 </div>
 
 <style>
+  .deliveryBlock {
+    display: grid;
+    gap: 3px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+
+  .deliveryBlock > span {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .orderNote {
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  .itemsList {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    font-size: 0.9rem;
+  }
+
+  .itemsList li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
   .action {
     min-height: 46px;
     border: 1px solid var(--line);

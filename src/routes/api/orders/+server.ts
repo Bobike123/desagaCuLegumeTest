@@ -31,7 +31,7 @@ export async function GET({ locals, url, setHeaders }) {
 
     let query = admin
       .from('orders')
-      .select('order_id, order_number, user_id, customer_full_name, customer_email, customer_phone, total_amount, currency_code, status, payment_status, fulfillment_status, created_at, placed_at', {
+      .select('order_id, order_number, user_id, customer_full_name, customer_email, customer_phone, total_amount, currency_code, status, payment_status, fulfillment_status, created_at, placed_at, delivery_method, subtotal_amount, shipping_amount, shipping_full_name, shipping_line1, shipping_line2, shipping_city, shipping_state_region, shipping_postal_code, notes, order_items(product_name, sku, quantity, unit_price, line_total)', {
         count: 'exact',
       });
 

@@ -62,6 +62,34 @@ export function mapOrder(row: any) {
     fulfillmentStatus: row.fulfillment_status,
     createdAt: row.created_at ?? row.order_created_at,
     placedAt: row.placed_at,
+    ...mapOrderDelivery(row),
+  };
+}
+
+function mapOrderDelivery(row: any) {
+  if (row.delivery_method === undefined) return {};
+  return {
+    deliveryMethod: row.delivery_method === 'delivery' ? 'delivery' : 'pickup',
+    shippingAmount: Number(row.shipping_amount ?? 0),
+    subtotalAmount: Number(row.subtotal_amount ?? 0),
+    shippingAddress: {
+      fullName: row.shipping_full_name ?? null,
+      line1: row.shipping_line1 ?? null,
+      line2: row.shipping_line2 ?? null,
+      city: row.shipping_city ?? null,
+      region: row.shipping_state_region ?? null,
+      postalCode: row.shipping_postal_code ?? null,
+    },
+    notes: row.notes ?? null,
+    items: Array.isArray(row.order_items)
+      ? row.order_items.map((it: any) => ({
+          productName: it.product_name,
+          sku: it.sku,
+          quantity: Number(it.quantity ?? 0),
+          unitPrice: Number(it.unit_price ?? 0),
+          lineTotal: Number(it.line_total ?? 0),
+        }))
+      : [],
   };
 }
 
