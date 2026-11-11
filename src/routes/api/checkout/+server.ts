@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { logRouteError } from '$lib/server/log';
 import { normalizeCartItems } from '$lib/server/cart-validation';
 import { mapRpcError } from '$lib/server/checkout-errors';
+import { sendOrderNotification } from '$lib/server/order-mail';
 import { createAdminClient } from '$lib/server/supabase';
 import {
   arrayField,
@@ -139,6 +140,29 @@ export async function POST({ locals, request }) {
     }
 
     const order = orderResult.data as CheckoutRpcOrder;
+
+    // Awaited (Vercel may freeze the function after the response), but never
+    // allowed to fail the order. A replayed idempotency key mails again.
+    try {
+      const { data: orderItems, error: itemsError } = await admin
+        .from('order_items')
+        .select('product_name, quantity, unit_price, line_total')
+        .eq('order_id', order.order_id);
+      if (itemsError) throw itemsError;
+
+      await sendOrderNotification({
+        orderNumber: order.order_number,
+        total: Number(order.total_amount),
+        currency: order.currency_code,
+        fullName,
+        phone,
+        email,
+        message: customerMessage,
+        items: orderItems ?? [],
+      });
+    } catch (mailError) {
+      logRouteError('Order notification email failed', mailError);
+    }
 
     return json(
       {
