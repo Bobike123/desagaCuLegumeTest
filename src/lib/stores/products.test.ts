@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
-const { productsStore } = await import('./products');
+const { productsStore, normalizeProduct, sortProductPriority, productHref, isUrlSlug } = await import('./products');
 
 function makeProduct(overrides: Record<string, unknown> = {}) {
   return {
@@ -138,5 +138,24 @@ describe('productsStore.getById', () => {
     fetchMock.mockReturnValueOnce(fakeResponse(makeProduct({ id: '3', name: 'Ceapă' })));
     const product = await productsStore.getById('3');
     expect(product.name).toBe('Ceapă');
+  });
+});
+
+describe('shop order and product links', () => {
+  it('puts numbered products first, in number order, then the rest by name', () => {
+    const list = [
+      makeProduct({ name: 'Varză' }),
+      makeProduct({ name: 'Ardei' }),
+      makeProduct({ name: 'Coș legume', sort_order: 2 }),
+      makeProduct({ name: 'Ouă', sort_order: 1 }),
+    ].map(normalizeProduct);
+    expect(list.sort(sortProductPriority).map((p) => p.name)).toEqual(['Ouă', 'Coș legume', 'Ardei', 'Varză']);
+  });
+
+  it('links by slug and falls back to the id when the slug is unusable', () => {
+    expect(productHref({ id: '8', slug: 'cartofi-noi-albi' })).toBe('/produse/cartofi-noi-albi');
+    expect(productHref({ id: '8' })).toBe('/produse/8');
+    expect(productHref({ id: '8', slug: '12' })).toBe('/produse/8');
+    expect(isUrlSlug('../admin')).toBe(false);
   });
 });

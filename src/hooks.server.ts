@@ -214,7 +214,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   if (event.url.pathname.startsWith('/admin')) {
     if (event.url.pathname === '/admin/login' && event.locals.isAdmin) {
-      throw redirect(303, '/admin/dashboard');
+      throw redirect(303, '/admin/comenzi');
     }
 
     if (event.url.pathname !== '/admin/login' && !event.locals.isAdmin) {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatDate, statusLabel } from '$lib/format';
+  import { formatDate, formatMoney, statusLabel } from '$lib/format';
 
   export let orders: Array<{
     id: string;
@@ -27,9 +27,9 @@
           <span>{statusLabel(order.status)}</span>
         </div>
         <div class="small muted">{formatDate(order.createdAt)}</div>
-        <div class="mt-2">Total: {order.total.toFixed(2)} {order.currency}</div>
+        <div class="mt-2">Total: {formatMoney(order.total, order.currency)}</div>
         <div class="small mt-1 muted">
-          Plată: {statusLabel(order.paymentStatus)} · Livrare: {statusLabel(order.fulfillmentStatus)}
+          Plată: {statusLabel(order.paymentStatus)} · Predare: {statusLabel(order.fulfillmentStatus)}
         </div>
       </div>
     {/each}

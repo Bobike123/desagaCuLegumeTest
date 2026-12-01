@@ -22,6 +22,7 @@ describe('vegetable store SEO metadata', () => {
     expect(schema['@context']).toBe('https://schema.org');
     expect(schema['@type']).toBe('GroceryStore');
     expect(schema.name).toBe(STORE_INFO.name);
+    expect(schema.openingHours).toEqual(['Mo-Fr 10:00-17:30', 'Sa 10:00-14:00']);
     expect(schema.address.addressLocality).toBe('Cluj-Napoca');
     expect(schema.areaServed[0].name).toBe('Cluj-Napoca');
     expect(schema.makesOffer).toHaveLength(VEGETABLE_CATEGORIES.length);

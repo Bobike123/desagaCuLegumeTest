@@ -23,20 +23,27 @@
 </script>
 
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
+  import { DEFAULT_SETTINGS } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
+
   export let document: LegalDocumentData;
+
+  // The texts are written with the default contact data; show the current one.
+  // The settings are an argument so the template re-renders when they change.
+  function current(text: string, { phone, contactEmail }: { phone: string; contactEmail: string }) {
+    return text.replaceAll(DEFAULT_SETTINGS.phone, phone).replaceAll(DEFAULT_SETTINGS.contactEmail, contactEmail);
+  }
 </script>
 
-<svelte:head>
-  <title>{document.title} - DeSaga cu Legume</title>
-  <meta name="description" content={document.metaDescription} />
-</svelte:head>
+<Seo title={`${document.title} - DeSaga cu Legume`} description={document.metaDescription} />
 
 <section class="legal-hero">
   <div class="container">
     <div class="legal-hero__content">
       <span class="legal-eyebrow">{document.eyebrow}</span>
       <h1>{document.title}</h1>
-      <p>{document.intro}</p>
+      <p>{current(document.intro, $siteSettings)}</p>
       <span class="legal-updated">{document.updated}</span>
     </div>
   </div>
@@ -61,14 +68,14 @@
 
             {#if section.paragraphs}
               {#each section.paragraphs as paragraph}
-                <p>{paragraph}</p>
+                <p>{current(paragraph, $siteSettings)}</p>
               {/each}
             {/if}
 
             {#if section.bullets}
               <ul>
                 {#each section.bullets as bullet}
-                  <li>{bullet}</li>
+                  <li>{current(bullet, $siteSettings)}</li>
                 {/each}
               </ul>
             {/if}
@@ -87,7 +94,7 @@
                     {#each section.table.rows as row}
                       <tr>
                         {#each row as cell}
-                          <td>{cell}</td>
+                          <td>{current(cell, $siteSettings)}</td>
                         {/each}
                       </tr>
                     {/each}
@@ -99,7 +106,7 @@
             {#if section.callout}
               <div class="legal-callout">
                 <i class="bi bi-info-circle"></i>
-                <span>{section.callout}</span>
+                <span>{current(section.callout, $siteSettings)}</span>
               </div>
             {/if}
           </section>

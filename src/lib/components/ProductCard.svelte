@@ -1,9 +1,11 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
+  import { siteSettings } from '$lib/stores/site-settings';
+  import { cartLimit } from '$lib/cart-limits';
   import { cart } from '$lib/stores/cart';
   import { fallbackImage, optimizedImageUrl, PLACEHOLDER_IMAGE } from '$lib/images';
-  import { productMeasureUnitSuffix, productPromotionBadges } from '$lib/format';
-  import { productImageUrls, type Product } from '$lib/stores/products';
+  import { formatAmount, productMeasureUnitSuffix, productPromotionBadges } from '$lib/format';
+  import { productHref, productImageUrls, type Product } from '$lib/stores/products';
   import { categoryMeta as getCategoryMeta, DEFAULT_CATEGORY_SLUG } from '$lib/categories';
 
   const EMPTY_PRODUCT: Product = {
@@ -46,11 +48,12 @@
   $: category = safeText(product?.category);
   $: stockQuantity = toNumber(product?.stock_quantity);
   $: catMeta = getCategoryMeta(category);
-  $: href = id ? `/produse/${id}` : undefined;
+  $: href = id ? productHref(product) : undefined;
+  $: atLimit = currentQty >= cartLimit(product?.stock_quantity);
   $: stockLabel = isAvailable
-    ? stockQuantity > 0
+    ? $siteSettings.showStockQuantity && stockQuantity > 0
       ? `${stockQuantity} în stoc`
-      : 'Disponibil'
+      : 'În stoc'
     : 'Stoc epuizat';
 
   let lastDelta: 1 | -1 = 1;
@@ -82,7 +85,7 @@
     <img
       class="media-img"
       src={cardImageSrc}
-      alt=""
+      alt={name || 'Produs'}
       loading="lazy"
       decoding="async"
       on:error={fallbackImage}
@@ -115,8 +118,8 @@
 
     <div class="footer">
       <p class="price">
-        <span class="amount">{price.toFixed(2)}</span>
-        <span class="unit">RON / {measureUnitSuffix}</span>
+        <span class="amount">{formatAmount(price)}</span>
+        <span class="unit">lei / {measureUnitSuffix}</span>
       </p>
 
       {#if !isAvailable}
@@ -138,7 +141,7 @@
               </span>
             {/key}
           </span>
-          <button class="step" type="button" on:click={inc} aria-label="Crește cantitatea">
+          <button class="step" type="button" on:click={inc} disabled={atLimit} aria-label={atLimit ? 'Cantitatea maximă disponibilă este în coș' : 'Crește cantitatea'}>
             <i class="bi bi-plus-lg" aria-hidden="true"></i>
           </button>
         </div>
@@ -427,6 +430,11 @@
     background: transparent;
     color: #fff;
     cursor: pointer;
+  }
+
+  .step:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .step:hover,

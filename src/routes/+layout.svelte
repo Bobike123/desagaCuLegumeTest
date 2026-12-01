@@ -8,6 +8,7 @@
   import CookieConsentBanner from '$lib/components/CookieConsentBanner.svelte';
   import { auth } from '$lib/stores/auth';
   import { cart } from '$lib/stores/cart';
+  import { siteSettings } from '$lib/stores/site-settings';
   import 'bootstrap/dist/css/bootstrap.min.css';
   import 'bootstrap-icons/font/bootstrap-icons.css';
   import '$lib/styles/global.css';
@@ -23,18 +24,15 @@
   $: isAdminRoute = $page.url.pathname.startsWith('/admin');
 </script>
 
-<svelte:head>
-  <!-- charset and viewport live in app.html; re-declaring the viewport here
-       shipped a second tag without viewport-fit=cover, which silently zeroed
-       every env(safe-area-inset-*) the mobile tab bar depends on. -->
-  <title>DeSaga cu Legume - Din Fermă direct la Rulota DeSaga</title>
-  <meta
-    name="description"
-    content="DeSaga cu Legume - Legume și fructe proaspete de sezon și produse la borcan. Local, Gustos, Sănătos."
-  />
-</svelte:head>
-
 {#if !isAdminRoute}
+  {#if $siteSettings.announcement}
+    <aside class="announcement" aria-label="Anunț">
+      <div class="container">
+        <i class="bi bi-megaphone" aria-hidden="true"></i>
+        <span>{$siteSettings.announcement}</span>
+      </div>
+    </aside>
+  {/if}
   <Navigation />
 {/if}
 
@@ -52,6 +50,24 @@
 <style>
   /* dvh, not vh: mobile browser chrome makes 100vh taller than the visible
      area, which pushed the footer below the fold on every phone. */
+  .announcement {
+    padding-block: var(--space-2);
+    background: var(--clay-wash);
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .announcement .container {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+  }
+
+  .announcement i {
+    color: var(--clay);
+  }
+
   main.app-main {
     min-height: calc(100dvh - 200px);
     background: var(--paper);

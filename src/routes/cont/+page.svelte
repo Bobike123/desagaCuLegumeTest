@@ -23,7 +23,7 @@
 
   async function redirectAuthenticatedUser() {
     if ($auth.isAdmin) {
-      await goto('/admin/dashboard');
+      await goto('/admin/comenzi');
       return;
     }
 
@@ -79,7 +79,7 @@
       <p class="eyebrow">Cont client</p>
       <h1>Intră în cont sau creează unul nou</h1>
       <p>
-        Contul păstrează comenzile, conversațiile cu adminul și datele necesare pentru checkout.
+        Contul păstrează comenzile, conversațiile cu DeSaga și datele necesare pentru comandă.
       </p>
 
       <div class="benefits">

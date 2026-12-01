@@ -348,7 +348,12 @@ export async function uniqueProductSlug(value: string, exceptProductId?: string 
   }
 }
 
-export function formatProductRow(row: ProductRow, categorySlug: string = DEFAULT_CATEGORY_SLUG, productImages?: ProductImageRow[] | ProductImage[]) {
+export function formatProductRow(
+  row: ProductRow,
+  categorySlug: string = DEFAULT_CATEGORY_SLUG,
+  productImages?: ProductImageRow[] | ProductImage[],
+  sortOrder: number | null = null
+) {
   const stockQuantity = Number(row.stock_quantity ?? 0);
   const status = String(row.status ?? 'DRAFT');
   const images = normalizeProductImageRows(productImages as ProductImageRow[] | undefined, row.image_url);
@@ -371,8 +376,52 @@ export function formatProductRow(row: ProductRow, categorySlug: string = DEFAULT
     images,
     stock_quantity: stockQuantity,
     status,
+    sort_order: sortOrder,
     in_stock: status === 'ACTIVE' && stockQuantity > 0,
     created_at: row.created_at ?? null,
     updated_at: row.updated_at ?? null,
   };
+}
+
+// Read apart from the main product selects so the site keeps working until
+// 20261130_site_settings.sql adds the column.
+export async function fetchSortOrderMap(ids: Array<number | string | null | undefined>) {
+  const map = new Map<string, number>();
+  const cleanIds = [...new Set(ids.map((id) => Number(id)).filter(Number.isFinite))];
+  if (cleanIds.length === 0) return map;
+
+  const { data, error } = await createAdminClient()
+    .from('products')
+    .select('product_id, sort_order')
+    .in('product_id', cleanIds);
+  if (error) return map;
+
+  for (const row of (data ?? []) as Array<{ product_id: number | string; sort_order?: number | null }>) {
+    if (row.sort_order != null) map.set(String(row.product_id), Number(row.sort_order));
+  }
+  return map;
+}
+
+/** The admin's "Ordine" input; blank clears it. Validate before writing anything. */
+export function parseSortOrder(value: unknown) {
+  const sortOrder = value == null || value === '' ? null : Number(value);
+  if (sortOrder !== null && (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10_000)) {
+    throw new RequestValidationError('Ordinea trebuie să fie un număr întreg între 0 și 10000.');
+  }
+  return sortOrder;
+}
+
+export async function setSortOrder(productId: number | string, sortOrder: number | null) {
+  const { error } = await createAdminClient()
+    .from('products')
+    .update({ sort_order: sortOrder })
+    .eq('product_id', Number(productId));
+  if (!error) return;
+
+  const missingColumn = error.code === 'PGRST204' || error.code === '42703';
+  if (missingColumn && sortOrder === null) return;
+  if (missingColumn) {
+    throw new RequestValidationError('Rulează supabase/migrations/20261130_site_settings.sql ca să poți seta ordinea.', 503);
+  }
+  throw error;
 }

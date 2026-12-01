@@ -91,8 +91,8 @@ The Supabase schema is defined through SQL migration files and a catch-up SQL bu
 
 For development on a fresh Supabase project, apply these files in order:
 
-1. `supabase/migrations/20260619_reproducible_schema.sql`
-2. `supabase/migrations/20260619_admin_panels_patch.sql`
+1. `supabase/migrations/20260619000000_reproducible_schema.sql`
+2. `supabase/migrations/20260619000100_admin_panels_patch.sql`
 3. `supabase/migrations/20260620_guest_checkout.sql`
 4. `supabase/apply_missing_cloud_migrations.sql`
 

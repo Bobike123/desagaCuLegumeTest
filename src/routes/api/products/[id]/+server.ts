@@ -7,6 +7,7 @@ import {
   ensureCategory,
   fetchCategoryMap,
   fetchProductImageMap,
+  fetchSortOrderMap,
   formatProductRow,
   isAllowedProductCategory,
   normalizeProductCategorySlug,
@@ -15,6 +16,8 @@ import {
   PRODUCT_PROMOTION_LABELS,
   PRODUCT_STATUSES,
   replaceProductImages,
+  parseSortOrder,
+  setSortOrder,
 } from '$lib/server/catalog';
 import { setProductStock } from '$lib/server/product-stock';
 import {
@@ -30,13 +33,15 @@ import {
   validationErrorResponse,
 } from '$lib/server/validation';
 
-async function getProductById(id: string, includeHidden = false) {
-  const productId = requireNumericId(id, 'ID produs');
+/** Public URLs use the slug; the admin and the cart still use the numeric id. */
+async function getProduct(idOrSlug: string, includeHidden = false) {
+  const bySlug = !/^\d+$/.test(idOrSlug) && /^[a-z0-9-]{1,160}$/i.test(idOrSlug);
+  const value = bySlug ? idOrSlug : requireNumericId(idOrSlug, 'ID produs');
   const admin = createAdminClient();
   let query = admin
     .from('products')
     .select('product_id, sku, slug, name, description, price, currency_code, measure_unit, promotion_label, image_url, stock_quantity, status, created_at, updated_at, category_id')
-    .eq('product_id', productId)
+    .eq(bySlug ? 'slug' : 'product_id', value)
     .is('deleted_at', null);
 
   if (!includeHidden) {
@@ -50,13 +55,19 @@ async function getProductById(id: string, includeHidden = false) {
 
   const categoryMap = await fetchCategoryMap([data.category_id]);
   const imageMap = await fetchProductImageMap([data.product_id]);
-  const item = formatProductRow(data, categoryMap.get(Number(data.category_id))?.slug, imageMap.get(String(data.product_id)));
+  const orderMap = await fetchSortOrderMap([data.product_id]);
+  const item = formatProductRow(
+    data,
+    categoryMap.get(Number(data.category_id))?.slug,
+    imageMap.get(String(data.product_id)),
+    orderMap.get(String(data.product_id))
+  );
   return isAllowedProductCategory(item.category) ? item : null;
 }
 
 export async function GET({ params, locals }) {
   try {
-    const item = await getProductById(params.id, locals.isAdmin);
+    const item = await getProduct(params.id, locals.isAdmin);
     if (!item) return json({ error: 'Produsul nu a fost găsit.' }, { status: 404 });
     return json({ item }, { status: 200 });
   } catch (error) {
@@ -107,6 +118,8 @@ export async function PUT({ locals, params, request }) {
       fieldLabel: 'Stocul',
     });
 
+    const sortOrder = 'sort_order' in body ? parseSortOrder(body.sort_order) : undefined;
+
     if (body.sku) payload.sku = stringField(body, 'sku', { max: 80, fieldLabel: 'SKU' });
     if (body.slug) payload.slug = stringField(body, 'slug', { max: 120, fieldLabel: 'Slug' });
 
@@ -116,8 +129,9 @@ export async function PUT({ locals, params, request }) {
     await setProductStock(productId, nextStock, locals.user.id);
 
     await replaceProductImages(productId, imageUrls);
+    if (sortOrder !== undefined) await setSortOrder(productId, sortOrder);
 
-    const item = await getProductById(productId, locals.isAdmin);
+    const item = await getProduct(productId, locals.isAdmin);
     return json({ item }, { status: 200 });
   } catch (error) {
     const validation = validationErrorResponse(error);
@@ -177,7 +191,7 @@ export async function PATCH({ locals, params, request }) {
       await setProductStock(productId, nextStock, locals.user.id);
     }
 
-    const item = await getProductById(productId, locals.isAdmin);
+    const item = await getProduct(productId, locals.isAdmin);
     return json({ item }, { status: 200 });
   } catch (error) {
     const validation = validationErrorResponse(error);

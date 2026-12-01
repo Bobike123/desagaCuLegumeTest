@@ -1,31 +1,25 @@
 <script lang="ts">
   import { STORE_INFO } from '$lib/seo/site';
+  import HambarButton from '$lib/components/HambarButton.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { formatSchedule, phoneHref } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
   import {
     CLUJ_NEIGHBORHOODS,
     VEGETABLE_CATEGORIES,
     VEGETABLE_STORE_DESCRIPTION,
     VEGETABLE_STORE_FAQ,
-    VEGETABLE_STORE_PAGE_URL,
     VEGETABLE_STORE_TITLE,
     getVegetableStoreSchema,
   } from '$lib/seo/vegetable-store';
 
-  const schema = JSON.stringify(getVegetableStoreSchema()).replace(/</g, '\\u003c');
-  const schemaTag = `<script type="application/ld+json">${schema}<` + '/script>';
+  $: schema = JSON.stringify(getVegetableStoreSchema($siteSettings)).replace(/</g, '\\u003c');
+  $: schemaTag = `<script type="application/ld+json">${schema}<` + '/script>';
 </script>
 
+<Seo title={VEGETABLE_STORE_TITLE} description={VEGETABLE_STORE_DESCRIPTION} />
+
 <svelte:head>
-  <title>{VEGETABLE_STORE_TITLE}</title>
-  <meta name="description" content={VEGETABLE_STORE_DESCRIPTION} />
-  <link rel="canonical" href={VEGETABLE_STORE_PAGE_URL} />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content={VEGETABLE_STORE_TITLE} />
-  <meta property="og:description" content={VEGETABLE_STORE_DESCRIPTION} />
-  <meta property="og:url" content={VEGETABLE_STORE_PAGE_URL} />
-  <meta property="og:site_name" content={STORE_INFO.name} />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content={VEGETABLE_STORE_TITLE} />
-  <meta name="twitter:description" content={VEGETABLE_STORE_DESCRIPTION} />
   {@html schemaTag}
 </svelte:head>
 
@@ -36,11 +30,12 @@
       <h1>Legume proaspete în Cluj-Napoca</h1>
       <p class="lead">
         DeSaga cu Legume aduce legume proaspete, produse de sezon și opțiuni locale atunci când sunt disponibile
-        în Cluj-Napoca. Comandă online pentru ridicare sau cere confirmare pentru livrare.
+        în Cluj-Napoca. Comandă online și ridică de la rulota DeSaga.
       </p>
       <div class="actions">
         <a class="btn primary" href="/produse"><i class="bi bi-basket"></i> Vezi legumele</a>
-        <a class="btn secondary" href={STORE_INFO.phoneHref}><i class="bi bi-telephone"></i> Sună pentru stocul de azi</a>
+        <a class="btn secondary" href={phoneHref($siteSettings.phone)}><i class="bi bi-telephone"></i> Sună pentru stocul de azi</a>
+        <HambarButton />
       </div>
     </div>
     <aside class="storeInfo" aria-label="Informații magazin">
@@ -50,11 +45,11 @@
       </div>
       <div>
         <span>Program</span>
-        <strong>L–V: 9:00–18:00</strong>
+        <strong>{formatSchedule($siteSettings.hours)}</strong>
       </div>
       <div>
         <span>Telefon</span>
-        <a href={STORE_INFO.phoneHref}>{STORE_INFO.phone}</a>
+        <a href={phoneHref($siteSettings.phone)}>{$siteSettings.phone}</a>
       </div>
     </aside>
   </div>
@@ -81,11 +76,11 @@
 <section class="section soft">
   <div class="container twoCol">
     <div>
-      <p class="eyebrow">Zone acoperite</p>
-      <h2>Ridicare și cereri de livrare în Cluj-Napoca</h2>
+      <p class="eyebrow">Ridicare</p>
+      <h2>Ridicare de la rulotă în Cluj-Napoca</h2>
       <p>
         Ridicarea este disponibilă la locația DeSaga de pe Strada Constantin Brâncuși 153.
-        Cererile de livrare în Cluj-Napoca sunt confirmate în funcție de traseu și disponibilitate.
+        La rulotă vin clienți din toată Cluj-Napoca.
       </p>
     </div>
     <div class="neighborhoods">

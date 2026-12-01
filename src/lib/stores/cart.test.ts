@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/environment', () => ({ browser: false }));
 
 const { cart, cartCount } = await import('./cart');
+const { cartLimit, stockProblem, MAX_CART_QUANTITY } = await import('$lib/cart-limits');
 
 const PRODUCT = {
   id: 'p1',
@@ -123,5 +124,29 @@ describe('cart store', () => {
   it('normalizes product id to string', () => {
     cart.addProduct({ ...PRODUCT, id: 42 as unknown as string }, 1);
     expect(get(cart).items[0].productId).toBe('42');
+  });
+});
+
+describe('stock limits', () => {
+  it('never lets a line exceed the stock on hand', () => {
+    cart.addProduct({ ...PRODUCT, stock_quantity: 15 }, 50);
+    expect(get(cart).items[0].quantity).toBe(15);
+    cart.setQuantity('p1', 40);
+    expect(get(cart).items[0].quantity).toBe(15);
+  });
+
+  it('flags lines that went over stock or sold out after being added', () => {
+    cart.addProduct(PRODUCT, 50);
+    cart.refreshStock([{ ...PRODUCT, stock_quantity: 15 }]);
+    expect(stockProblem(get(cart).items[0], true)).toBe('Doar 15 în stoc. Redu cantitatea.');
+    expect(stockProblem(get(cart).items[0], false)).not.toContain('15');
+
+    cart.refreshStock([]);
+    expect(stockProblem(get(cart).items[0], true)).toContain('Nu mai este în stoc');
+  });
+
+  it('applies only the global cap when stock is unknown', () => {
+    expect(cartLimit(undefined)).toBe(MAX_CART_QUANTITY);
+    expect(cartLimit(5)).toBe(5);
   });
 });

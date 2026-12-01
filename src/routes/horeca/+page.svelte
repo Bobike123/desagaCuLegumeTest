@@ -1,7 +1,10 @@
 <script lang="ts">
   import Hero from '$lib/components/Hero.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { phoneHref } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
 
-  const phoneHref = 'tel:+40729969822';
+  $: telHref = phoneHref($siteSettings.phone);
 
   const businessTypes = [
     'Restaurant',
@@ -83,13 +86,10 @@
   }
 </script>
 
-<svelte:head>
-  <title>HORECA - DeSaga cu Legume</title>
-  <meta
-    name="description"
-    content="Cere ofertă HORECA de la DeSaga cu Legume pentru restaurant, cafenea, băcănie sau magazin local."
-  />
-</svelte:head>
+<Seo
+  title="HORECA - DeSaga cu Legume"
+  description="Cere ofertă HORECA de la DeSaga cu Legume pentru restaurant, cafenea, băcănie sau magazin local."
+/>
 
 <Hero
   title="HORECA"
@@ -99,12 +99,12 @@
   eyebrow="Pentru business-uri locale"
   primaryHref="#cerere-horeca"
   primaryLabel="Completează formularul"
-  secondaryHref={phoneHref}
+  secondaryHref={telHref}
   secondaryLabel="Sună direct"
   facts={[
     { icon: '', label: 'Fără login' },
     { icon: '', label: 'Stoc de sezon' },
-    { icon: 'bi-telephone', label: '+40 729 969 822', href: phoneHref },
+    { icon: 'bi-telephone', label: $siteSettings.phone, href: telHref },
   ]}
 />
 
@@ -122,7 +122,7 @@
         <a href="#cerere-horeca" class="btn btn-primary btn-lg">
           <i class="bi bi-send"></i> Trimite cerere
         </a>
-        <a href={phoneHref} class="btn btn-outline-primary btn-lg">
+        <a href={telHref} class="btn btn-outline-primary btn-lg">
           <i class="bi bi-telephone"></i> Sună direct
         </a>
       </div>
@@ -147,7 +147,7 @@
       <article class="feature-card">
         <i class="bi bi-chat-dots"></i>
         <h3>Contact direct</h3>
-        <p>După trimitere, cererea apare în panoul administratorului.</p>
+        <p>După trimitere, revenim la tine telefonic sau pe email.</p>
       </article>
     </div>
 
@@ -157,7 +157,7 @@
           <div>
             <p class="eyebrow mb-2">Cerere ofertă</p>
             <h2>Completează datele business-ului</h2>
-            <p>Nu este nevoie de cont. Datele ajung direct în panoul administratorului.</p>
+            <p>Nu este nevoie de cont. Primim cererea direct și te contactăm cu oferta.</p>
           </div>
         </div>
 
@@ -269,24 +269,28 @@
               <i class="bi bi-send"></i> Trimite cererea
             {/if}
           </button>
-          <a class="btn btn-outline-primary btn-lg" href={phoneHref}>
+          <a class="btn btn-outline-primary btn-lg" href={telHref}>
             <i class="bi bi-telephone"></i> Sună acum
           </a>
         </div>
+        <p class="privacy-note">
+          Datele sunt folosite doar pentru ofertă – vezi
+          <a href="/politica-de-confidentialitate">Politica de confidențialitate</a>.
+        </p>
       </form>
 
       <aside class="side-card">
         <h2>Cum se lucrează</h2>
         <ol class="steps">
           <li><span>1</span><p>Trimiți necesarul și datele de contact.</p></li>
-          <li><span>2</span><p>Adminul vede cererea în dashboard.</p></li>
+          <li><span>2</span><p>Verificăm ce avem în stoc și în recoltă.</p></li>
           <li><span>3</span><p>Primești confirmare pentru stoc, preț și livrare.</p></li>
           <li><span>4</span><p>Stabiliți comanda recurentă sau ridicarea punctuală.</p></li>
         </ol>
 
         <div class="contact-box">
           <strong>Contact rapid</strong>
-          <a href={phoneHref}>+40 729 969 822</a>
+          <a href={telHref}>{$siteSettings.phone}</a>
           <span>Cluj-Napoca, Str. Constantin Brâncuși nr. 153</span>
         </div>
       </aside>
@@ -295,6 +299,17 @@
 </section>
 
 <style>
+  .privacy-note {
+    margin: var(--space-3) 0 0;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+  }
+
+  .privacy-note a {
+    color: var(--tomato-ink);
+    text-decoration: underline;
+  }
+
   .horeca-page {
     background: var(--paper);
   }

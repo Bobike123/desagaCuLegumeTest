@@ -7,7 +7,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   }
 
   if (locals.isAdmin) {
-    throw redirect(303, '/admin/dashboard');
+    throw redirect(303, '/admin/comenzi');
   }
 
   return {

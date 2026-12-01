@@ -9,6 +9,7 @@ import {
   fetchAllowedCategoryIds,
   fetchCategoryMap,
   fetchProductImageMap,
+  fetchSortOrderMap,
   findCategoryBySlug,
   formatProductRow,
   isAllowedProductCategory,
@@ -17,7 +18,9 @@ import {
   PRODUCT_MEASURE_UNITS,
   PRODUCT_PROMOTION_LABELS,
   PRODUCT_STATUSES,
+  parseSortOrder,
   replaceProductImages,
+  setSortOrder,
   uniqueProductSlug,
 } from '$lib/server/catalog';
 import { setProductStock } from '$lib/server/product-stock';
@@ -85,11 +88,13 @@ export async function GET({ locals, url, setHeaders }) {
 
     const categoryMap = await fetchCategoryMap((data ?? []).map((row) => row.category_id));
     const imageMap = await fetchProductImageMap((data ?? []).map((row) => row.product_id));
+    const orderMap = await fetchSortOrderMap((data ?? []).map((row) => row.product_id));
     const items = (data ?? []).map((row) =>
       formatProductRow(
         row,
         categoryMap.get(Number(row.category_id))?.slug,
-        imageMap.get(String(row.product_id))
+        imageMap.get(String(row.product_id)),
+        orderMap.get(String(row.product_id))
       )
     );
 
@@ -157,6 +162,8 @@ export async function POST({ locals, request }) {
       fieldLabel: 'Stocul',
     });
 
+    const sortOrder = parseSortOrder(body.sort_order);
+
     const { data, error } = await createAdminClient()
       .from('products')
       .insert(payload)
@@ -170,8 +177,9 @@ export async function POST({ locals, request }) {
     }
 
     await replaceProductImages(data.product_id, imageUrls);
+    if (sortOrder !== null) await setSortOrder(data.product_id, sortOrder);
 
-    return json({ item: formatProductRow(data, category.slug, imageUrls.map((url, index) => ({ image_url: url, sort_order: index, is_primary: index === 0 }))) }, { status: 201 });
+    return json({ item: formatProductRow(data, category.slug, imageUrls.map((url, index) => ({ image_url: url, sort_order: index, is_primary: index === 0 })), sortOrder) }, { status: 201 });
   } catch (error) {
     const validation = validationErrorResponse(error);
     if (validation) return validation;

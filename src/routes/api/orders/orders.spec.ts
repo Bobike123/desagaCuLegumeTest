@@ -8,7 +8,7 @@ vi.mock('$lib/server/supabase', () => ({
 }));
 
 const { GET: GET_LIST } = await import('./+server');
-const { GET: GET_ONE, PATCH } = await import('./[id]/+server');
+const { GET: GET_ONE, PATCH, DELETE } = await import('./[id]/+server');
 
 const ORDER_ROW = {
   order_id: 12,
@@ -129,5 +129,65 @@ describe('/api/orders', () => {
       'update_order_admin',
       expect.objectContaining({ p_order_id: 12, p_status: 'PROCESSING', p_payment_status: 'PAID' })
     );
+  });
+
+  it('list sorts by the requested column, with order_id as tie-breaker', async () => {
+    const orderCalls: [string, boolean][] = [];
+    const builder: any = {
+      select: () => builder,
+      eq: () => builder,
+      or: () => builder,
+      order: (column: string, opts: { ascending: boolean }) => (orderCalls.push([column, opts.ascending]), builder),
+      range: async () => ({ data: [], error: null, count: 0 }),
+    };
+    adminMocks.createAdminClient.mockReturnValue({ from: () => builder });
+
+    const res = await GET_LIST({
+      locals: { isAuthenticated: true, isAdmin: true, user: { id: 1 } },
+      url: new URL('https://desagaculegume.ro/api/orders?sort=total-desc'),
+      setHeaders: vi.fn(),
+    } as any);
+
+    expect(res.status).toBe(200);
+    expect(orderCalls).toEqual([
+      ['total_amount', false],
+      ['order_id', false],
+    ]);
+  });
+
+  describe('DELETE', () => {
+    function deleteAdmin(deleted: { order_id: number }[]) {
+      const calls: [string, unknown][] = [];
+      const builder: any = {
+        delete: () => builder,
+        eq: (column: string, value: unknown) => (calls.push([column, value]), builder),
+        select: async () => ({ data: deleted, error: null }),
+      };
+      return { admin: { from: () => builder }, calls };
+    }
+    const deleteEvent = (isAdmin: boolean) =>
+      ({ locals: { isAuthenticated: true, isAdmin, user: { id: 1 } }, params: { id: '12' } }) as any;
+
+    it('requires admin', async () => {
+      const res = await DELETE(deleteEvent(false));
+      expect(res.status).toBe(401);
+    });
+
+    it('only deletes cancelled orders (409 when nothing matched)', async () => {
+      const { admin, calls } = deleteAdmin([]);
+      adminMocks.createAdminClient.mockReturnValue(admin);
+
+      const res = await DELETE(deleteEvent(true));
+      expect(res.status).toBe(409);
+      expect(calls).toContainEqual(['status', 'CANCELLED']);
+    });
+
+    it('deletes a cancelled order', async () => {
+      const { admin } = deleteAdmin([{ order_id: 12 }]);
+      adminMocks.createAdminClient.mockReturnValue(admin);
+
+      const res = await DELETE(deleteEvent(true));
+      expect(res.status).toBe(200);
+    });
   });
 });

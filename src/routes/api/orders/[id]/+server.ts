@@ -111,6 +111,38 @@ export async function GET({ locals, params }) {
   }
 }
 
+// Only cancelled orders can be removed; the status guard is part of the delete
+// itself so a concurrent status change can never lead to deleting a live order.
+// order_items, payments and status history go with it (ON DELETE CASCADE).
+export async function DELETE({ locals, params }) {
+  if (!locals.isAdmin) {
+    return json({ error: 'Acces neautorizat.' }, { status: 401 });
+  }
+
+  try {
+    const orderId = requireNumericId(params.id, 'ID comandă');
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from('orders')
+      .delete()
+      .eq('order_id', orderId)
+      .eq('status', 'CANCELLED')
+      .select('order_id');
+    if (error) throw error;
+    if (!data?.length) {
+      return json({ error: 'Poți șterge doar comenzi anulate.' }, { status: 409 });
+    }
+
+    return json({ success: true }, { status: 200 });
+  } catch (error) {
+    const validation = validationErrorResponse(error);
+    if (validation) return validation;
+
+    const requestId = logRouteError('Order delete failed', error);
+    return json({ error: 'Nu am putut șterge comanda.', requestId }, { status: 400 });
+  }
+}
+
 export async function PATCH({ locals, params, request }) {
   if (!locals.isAdmin) {
     return json({ error: 'Acces neautorizat.' }, { status: 401 });

@@ -29,7 +29,7 @@ const store = writable<EventsState>({
   error: null
 });
 
-function normalizeEvent(raw: any): EventItem {
+export function normalizeEvent(raw: any): EventItem {
   return {
     id: raw?.id != null ? String(raw.id) : '',
     title: String(raw?.title ?? ''),

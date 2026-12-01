@@ -1,7 +1,12 @@
 <script lang="ts">
   import Hero from '$lib/components/Hero.svelte';
   import ProductCard from '$lib/components/ProductCard.svelte';
-  import { getAllProducts, sortProductPriority, type Product } from '$lib/stores/products';
+  import { page } from '$app/stores';
+  import { getAllProducts, normalizeProduct, sortProductPriority, type Product } from '$lib/stores/products';
+  import { siteSettings } from '$lib/stores/site-settings';
+  import Seo from '$lib/components/Seo.svelte';
+  import { phoneHref as toTelHref } from '$lib/site-settings';
+  import { formatCount } from '$lib/format';
   import { categoryMeta } from '$lib/categories';
   import { onMount } from 'svelte';
 
@@ -9,23 +14,23 @@
   // from the category metadata, so the three category pages are thin wrappers.
   export let slug: string;
 
-  const phoneHref = 'tel:+40729969822';
-
+  $: phoneHref = toTelHref($siteSettings.phone);
   $: meta = categoryMeta(slug);
 
-  let products: Product[] = [];
-  let loading = true;
+  let products: Product[] = ($page.data?.products ?? [])
+    .map(normalizeProduct)
+    .filter((p: Product) => p.in_stock && categoryMeta(p.category).slug === slug)
+    .sort(sortProductPriority);
+  let loading = products.length === 0;
 
   onMount(async () => {
-    loading = true;
-    products = (await getAllProducts(slug)).filter((p: Product) => p.in_stock === true).sort(sortProductPriority);
+    const fresh = (await getAllProducts(slug)).filter((p: Product) => p.in_stock === true).sort(sortProductPriority);
+    if (fresh.length > 0) products = fresh;
     loading = false;
   });
 </script>
 
-<svelte:head>
-  <title>{meta.page.title} - DeSaga cu Legume</title>
-</svelte:head>
+<Seo title={`${meta.page.title} - DeSaga cu Legume`} description={`${meta.page.subtitle} DeSaga cu Legume, Cluj-Napoca.`} />
 
 <Hero title={meta.page.title} subtitle={meta.page.subtitle} backgroundImage={meta.page.hero} height="300px" />
 
@@ -53,9 +58,9 @@
     <div class="section-head">
       <div>
         <h3>Produse disponibile acum</h3>
-        <p>Lista folosește categoria din baza de date și afișează doar produsele în stoc.</p>
+        <p>Afișăm doar produsele aflate acum în stoc.</p>
       </div>
-      <span class="count-pill">{products.length} disponibile</span>
+      <span class="count-pill">{formatCount(products.length, 'produs', 'produse')}</span>
     </div>
 
     {#if loading}

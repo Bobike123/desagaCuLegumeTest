@@ -2,6 +2,10 @@
   import LocationMapPreview from '$lib/components/LocationMapPreview.svelte';
   import { DESAGA_ADDRESS } from '$lib/location';
   import { PRODUCT_CATEGORIES } from '$lib/categories';
+  import HambarButton from '$lib/components/HambarButton.svelte';
+  import { siteSettings } from '$lib/stores/site-settings';
+  import { COMPANY } from '$lib/seo/site';
+  import { formatSchedule, phoneHref as toTelHref } from '$lib/site-settings';
 
   let openMenu = false;
   let openLocation = false;
@@ -27,9 +31,9 @@
     { href: '/calitate-produse', label: 'Calitatea produselor' },
   ];
 
-  const phoneHref = 'tel:+40729969822';
-  const facebookHref = 'https://www.facebook.com/desagaculegume/';
-  const instagramHref = 'https://www.instagram.com/desaga_cu_legume/';
+  $: phoneHref = toTelHref($siteSettings.phone);
+
+  const openCookieSettings = () => window.dispatchEvent(new CustomEvent('desaga:cookie-settings'));
 </script>
 
 <footer class="footer">
@@ -38,28 +42,30 @@
       <div class="footer-grid">
         <section class="footer-brand" aria-label="DeSaga cu Legume">
           <h2 class="footer-logo">
-            <img src="/images/shared/logo.png" alt="" width="34" height="34" class="footer-mark" />
+            <img src="/images/shared/logo.png" alt="DeSaga cu Legume" width="34" height="34" class="footer-mark" />
             <span>DeSaga cu Legume</span>
           </h2>
-          <p>
-            Legume locale, produse de sezon și bunătăți la borcan, direct de la
-            rulota DeSaga din Cluj-Napoca.
-          </p>
+          <p>{$siteSettings.footerTagline}</p>
 
           <div class="footer-cta">
             <a class="footer-call" href={phoneHref}>
               <i class="bi bi-telephone-fill"></i>
               <span>Sună pentru stocul de azi</span>
             </a>
+            <HambarButton onDark />
           </div>
 
           <div class="footer-social" aria-label="Social media">
-            <a href={facebookHref} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-              <i class="bi bi-facebook"></i>
-            </a>
-            <a href={instagramHref} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-              <i class="bi bi-instagram"></i>
-            </a>
+            {#if $siteSettings.facebookUrl}
+              <a href={$siteSettings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                <i class="bi bi-facebook"></i>
+              </a>
+            {/if}
+            {#if $siteSettings.instagramUrl}
+              <a href={$siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <i class="bi bi-instagram"></i>
+              </a>
+            {/if}
           </div>
         </section>
 
@@ -104,11 +110,11 @@
               </a>
               <span>
                 <i class="bi bi-clock-fill"></i>
-                <span>L–V: 9:00–18:00</span>
+                <span>{formatSchedule($siteSettings.hours)}</span>
               </span>
               <a href={phoneHref}>
                 <i class="bi bi-telephone-fill"></i>
-                <span>0729 969 822</span>
+                <span>{$siteSettings.phone}</span>
               </a>
             </address>
 
@@ -135,6 +141,24 @@
             </nav>
           </div>
         </section>
+      </div>
+
+      <!-- Required notices: always visible, never inside a collapsed section. -->
+      <div class="footer-legal">
+        <div class="footer-company">
+          <p><strong>{COMPANY.name}</strong></p>
+          <p>CUI {COMPANY.taxId} · Reg. Com. {COMPANY.tradeRegisterNumber} · EUID {COMPANY.euid}</p>
+          <p>Sediu social: {COMPANY.registeredOffice}</p>
+          <div class="footer-legal-links">
+            <a href={`mailto:${$siteSettings.contactEmail}`}>{$siteSettings.contactEmail}</a>
+            <a href="https://anpc.ro/" target="_blank" rel="noopener noreferrer">ANPC</a>
+            <button type="button" on:click={openCookieSettings}>Setări cookie-uri</button>
+          </div>
+        </div>
+
+        <a class="sal" href="https://reclamatiisal.anpc.ro/" target="_blank" rel="noopener noreferrer">
+          <img src="/images/shared/anpc-sal.png" alt="ANPC - Soluționarea alternativă a litigiilor (SAL)" width="250" height="50" loading="lazy" />
+        </a>
       </div>
     </div>
   </div>
@@ -326,6 +350,75 @@
     flex: 0 0 auto;
   }
 
+  .footer-legal {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .footer-company p {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .footer-company strong {
+    color: #fff;
+  }
+
+  .footer-legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+    margin-top: var(--space-2);
+  }
+
+  .footer-legal-links a,
+  .footer-legal-links button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .footer-legal-links a:focus-visible,
+  .footer-legal-links button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .sal {
+    justify-self: start;
+    max-width: 100%;
+    border-radius: var(--radius-sm);
+  }
+
+  .sal img {
+    display: block;
+    width: 250px;
+    max-width: 100%;
+    height: 50px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: var(--radius-sm);
+  }
+
+  .sal:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
   .footer-bottom {
     background: #1a1815;
     padding-block: var(--space-3);
@@ -370,6 +463,11 @@
 
     .footer-main {
       padding-block: var(--space-7);
+    }
+
+    .footer-legal {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
     }
   }
 

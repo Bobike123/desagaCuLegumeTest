@@ -61,7 +61,7 @@
         {#if showSlideshow}
           <HeroSlideshow {slides} alt={title} />
         {:else}
-          <img src={backgroundImage} alt="" loading="eager" fetchpriority="high" decoding="async" />
+          <img src={backgroundImage} alt={title} loading="eager" fetchpriority="high" decoding="async" />
         {/if}
       </div>
     {/if}

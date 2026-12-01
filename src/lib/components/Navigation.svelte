@@ -8,12 +8,12 @@
   import { cartCount } from '$lib/stores/cart';
   import { auth } from '$lib/stores/auth';
   import { PRODUCT_CATEGORIES } from '$lib/categories';
+  import { siteSettings } from '$lib/stores/site-settings';
+  import { formatSchedule, phoneHref as toTelHref } from '$lib/site-settings';
+  import { formatCount } from '$lib/format';
 
-  const phoneHref = 'tel:+40729969822';
+  $: phoneHref = toTelHref($siteSettings.phone);
   const addressHref = '/contact';
-  const facebookHref = 'https://www.facebook.com/desagaculegume/';
-  const instagramHref = 'https://www.instagram.com/desaga_cu_legume/';
-  const flutureHref = 'https://tinutulflutureluialbastru.ro/';
 
   const productLinks = [
     { href: '/produse', label: 'Toate produsele', icon: 'bi-grid-3x3-gap' },
@@ -122,12 +122,12 @@
   }
 
   $: isCustomerAuthenticated = $auth.isAuthenticated && !$auth.isAdmin;
-  $: accountHref = $auth.isAdmin ? '/admin/dashboard' : isCustomerAuthenticated ? '/utilizator' : '/cont';
+  $: accountHref = $auth.isAdmin ? '/admin/comenzi' : isCustomerAuthenticated ? '/utilizator' : '/cont';
   $: accountLabel = $auth.isAdmin
     ? 'Admin'
     : isCustomerAuthenticated
       ? ($auth.user?.fullName?.split(' ')[0] || $auth.user?.username || 'Contul meu')
-      : 'Cont';
+      : 'Contul meu';
   $: accountIcon = $auth.isAdmin ? 'bi-speedometer2' : isCustomerAuthenticated ? 'bi-person-circle' : 'bi-box-arrow-in-right';
 
   async function handleLogout() {
@@ -149,25 +149,31 @@
       </a>
       <a class="topbar-link" href="/contact">
         <i class="bi bi-clock-fill"></i>
-        <span>L–V: 9:00–18:00</span>
+        <span>{formatSchedule($siteSettings.hours)}</span>
       </a>
       <a class="topbar-link topbar-phone" href={phoneHref}>
         <i class="bi bi-telephone-fill"></i>
-        <span>+40 729 969 822</span>
+        <span>{$siteSettings.phone}</span>
       </a>
     </div>
 
     <div class="topbar-social" aria-label="Social media">
-      <a class="social-link" href={facebookHref} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-        <i class="bi bi-facebook"></i>
-      </a>
-      <a class="social-link" href={instagramHref} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-        <i class="bi bi-instagram"></i>
-      </a>
-      <a class="social-link social-fluture" href={flutureHref} target="_blank" rel="noopener noreferrer" aria-label="Ținutul Fluturelui Albastru">
-        <Fluture size={14} />
-        <span>Ținutul Fluturelui Albastru</span>
-      </a>
+      {#if $siteSettings.facebookUrl}
+        <a class="social-link" href={$siteSettings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+          <i class="bi bi-facebook"></i>
+        </a>
+      {/if}
+      {#if $siteSettings.instagramUrl}
+        <a class="social-link" href={$siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+          <i class="bi bi-instagram"></i>
+        </a>
+      {/if}
+      {#if $siteSettings.partnerUrl}
+        <a class="social-link social-fluture" href={$siteSettings.partnerUrl} target="_blank" rel="noopener noreferrer" aria-label={`Proiect partener: ${$siteSettings.partnerLabel}`} title="Proiect partener">
+          <Fluture size={14} />
+          <span>Partener: {$siteSettings.partnerLabel}</span>
+        </a>
+      {/if}
     </div>
   </div>
 </nav>
@@ -175,7 +181,7 @@
 <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top mainnav" aria-label="Navigare principală">
   <div class="container mainnav-wrap">
     <a class="navbar-brand brand" href="/" aria-label="DeSaga cu Legume - Acasă">
-      <img src={logoUrl} alt="" height="38" class="brand-logo" />
+      <img src={logoUrl} alt="DeSaga cu Legume" height="38" class="brand-logo" />
       <span class="brand-text">
         <span class="brand-name">
           <span class="brand-line">DeSaga cu</span>
@@ -248,7 +254,7 @@
           <span>Sună</span>
         </a>
 
-        <a class={`cart-action ${navActive(currentPath, '/cos')}`} href="/cos" aria-label={$cartCount > 0 ? `Coș, ${$cartCount} produse` : 'Coș'}>
+        <a class={`cart-action ${navActive(currentPath, '/cos')}`} href="/cos" aria-label={$cartCount > 0 ? `Coș, ${formatCount($cartCount, 'produs', 'produse')}` : 'Coș'}>
           <i class="bi bi-basket"></i>
           <span>Coș</span>
           {#if $cartCount > 0}
@@ -315,7 +321,7 @@
 >
   <div class="offcanvas-header">
     <a class="mobile-brand" href="/" on:click={closeMenu}>
-      <img src={logoUrl} alt="" height="34" />
+      <img src={logoUrl} alt="DeSaga cu Legume" height="34" />
       <span class="mobile-brand__text">
         <strong>DeSaga</strong>
         <small>fermă locală</small>
@@ -331,7 +337,7 @@
     <div class="mobile-contact-card">
       <a href={phoneHref}>
         <i class="bi bi-telephone-fill"></i>
-        <span>+40 729 969 822</span>
+        <span>{$siteSettings.phone}</span>
       </a>
       <a href="/contact">
         <i class="bi bi-geo-alt-fill"></i>
@@ -398,8 +404,8 @@
 
       <div class="mobile-admin">
         {#if $auth.isAdmin}
-          <a class="admin-mobile-link" href="/admin/dashboard" on:click={closeMenu}>
-            <i class="bi bi-speedometer2"></i> Panou admin
+          <a class="admin-mobile-link" href="/admin/comenzi" on:click={closeMenu}>
+            <i class="bi bi-receipt"></i> Comenzi admin
           </a>
         {:else if $auth.isAuthenticated}
           <button class="admin-mobile-link" type="button" on:click={handleLogout}>

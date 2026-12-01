@@ -3,23 +3,24 @@
   import Hero from '$lib/components/Hero.svelte';
   import LocationMapPreview from '$lib/components/LocationMapPreview.svelte';
   import MessageThread from '$lib/components/MessageThread.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { formatSchedule, phoneHref } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
   import { DESAGA_ADDRESS, DESAGA_MAPS_URL } from '$lib/location';
   import { auth } from '$lib/stores/auth';
 
-  const phone = '+40 729 969 822';
-  const phoneHref = 'tel:+40729969822';
-  const email = 'desagatech@gmail.com';
-  const emailHref = `mailto:${email}`;
-  const schedule = 'L–V, 9:00–18:00';
-  const facebookHref = 'https://www.facebook.com/desagaculegume/';
-  const instagramHref = 'https://www.instagram.com/desaga_cu_legume/';
+  $: phone = $siteSettings.phone;
+  $: telHref = phoneHref(phone);
+  $: email = $siteSettings.contactEmail;
+  $: emailHref = `mailto:${email}`;
+  $: schedule = formatSchedule($siteSettings.hours);
 
-  const contactMethods = [
+  $: contactMethods = [
     {
       title: 'Telefon',
       value: phone,
       text: 'Pentru stocul de azi, comenzi rapide și detalii despre ridicare.',
-      href: phoneHref,
+      href: telHref,
       action: 'Sună acum',
       icon: 'bi-telephone-fill',
     },
@@ -34,8 +35,8 @@
     {
       title: 'Program',
       value: schedule,
-      text: 'Programul poate varia în funcție de stoc, vreme și perioadele cu evenimente.',
-      href: phoneHref,
+      text: 'Închiderile și schimbările de program le anunțăm în partea de sus a site-ului.',
+      href: telHref,
       action: 'Confirmă telefonic',
       icon: 'bi-clock-fill',
     },
@@ -49,17 +50,14 @@
   });
 </script>
 
-<svelte:head>
-  <title>Contact - DeSaga cu Legume</title>
-  <meta
-    name="description"
-    content="Contact DeSaga cu Legume: telefon, email, adresă, program, hartă și mesaje despre comenzi."
-  />
-</svelte:head>
+<Seo
+  title="Contact - DeSaga cu Legume"
+  description="Contact DeSaga cu Legume: telefon, email, adresă, program, hartă și mesaje despre comenzi."
+/>
 
 <Hero
   title="Contact DeSaga cu Legume"
-  subtitle="Stocul se confirmă cel mai rapid telefonic. Pentru întrebări generale, folosește emailul sau mesajele din cont."
+  subtitle="Stocul se confirmă cel mai rapid telefonic. Pentru întrebări generale, folosește emailul."
   backgroundImage="/images/contact/hero-contact.jpg"
   height="300px"
 />
@@ -72,12 +70,13 @@
         <h2 id="contact-title">Comenzi, ridicare și informații despre stoc</h2>
         <p>
           Pentru produse disponibile azi, sună direct. Pentru colaborări, întrebări generale sau detalii care nu sunt urgente,
-          trimite email la <a href={emailHref}>{email}</a>.
+          trimite email la <a href={emailHref}>{email}</a>. Dacă ai cont, poți scrie și un mesaj despre comanda ta în
+          secțiunea <a href="#messages-title">Conversații despre comenzi</a>, mai jos.
         </p>
       </div>
 
       <div class="intro-actions" aria-label="Acțiuni rapide de contact">
-        <a class="quick-action primary" href={phoneHref}>
+        <a class="quick-action primary" href={telHref}>
           <i class="bi bi-telephone-fill"></i>
           <span>
             <small>Telefon</small>
@@ -122,8 +121,12 @@
             <p>Produsele se schimbă în funcție de recoltă. Social media este util pentru anunțuri rapide și noutăți.</p>
           </div>
           <div class="social-links">
-            <a href={facebookHref} target="_blank" rel="noopener noreferrer"><i class="bi bi-facebook"></i> Facebook</a>
-            <a href={instagramHref} target="_blank" rel="noopener noreferrer"><i class="bi bi-instagram"></i> Instagram</a>
+            {#if $siteSettings.facebookUrl}
+              <a href={$siteSettings.facebookUrl} target="_blank" rel="noopener noreferrer"><i class="bi bi-facebook"></i> Facebook</a>
+            {/if}
+            {#if $siteSettings.instagramUrl}
+              <a href={$siteSettings.instagramUrl} target="_blank" rel="noopener noreferrer"><i class="bi bi-instagram"></i> Instagram</a>
+            {/if}
           </div>
         </section>
       </div>
@@ -157,7 +160,7 @@
           <a class="btn btn-accent" href={DESAGA_MAPS_URL} target="_blank" rel="noopener noreferrer">
             <i class="bi bi-map-fill"></i> Deschide harta
           </a>
-          <a class="btn btn-outline-accent" href={phoneHref}>
+          <a class="btn btn-outline-accent" href={telHref}>
             <i class="bi bi-telephone"></i> Confirmă stocul
           </a>
         </div>
@@ -185,7 +188,7 @@
           </div>
           <div class="action-row">
             <a class="btn btn-accent" href="/cont"><i class="bi bi-person-circle"></i> Intră în cont</a>
-            <a class="btn btn-outline-accent" href={phoneHref}><i class="bi bi-telephone"></i> Sună direct</a>
+            <a class="btn btn-outline-accent" href={telHref}><i class="bi bi-telephone"></i> Sună direct</a>
           </div>
         </div>
       {:else if $auth.isAdmin}
@@ -200,7 +203,7 @@
         <MessageThread
           mode="user"
           title="Conversații despre comenzi"
-          subtitle="Scrie adminului despre comenzi, disponibilitate, livrare sau ridicare."
+          subtitle="Scrie-ne despre comenzi, disponibilitate sau ridicare."
         />
       {/if}
     </section>

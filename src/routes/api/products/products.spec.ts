@@ -8,6 +8,8 @@ vi.mock('$lib/server/supabase', () => ({
 }));
 
 const { GET, POST } = await import('./+server');
+const { GET: getOne } = await import('./[id]/+server');
+const { parseSortOrder } = await import('$lib/server/catalog');
 
 type Call = { table: string; method: string; args: unknown[] };
 
@@ -120,5 +122,26 @@ describe('/api/products POST', () => {
       }),
     } as any);
     expect(res.status).toBe(401);
+  });
+});
+
+describe('/api/products/[id] by slug', () => {
+  it('looks a non-numeric id up by slug and refuses other shapes', async () => {
+    const { admin, calls } = makeAdmin({ products: [] });
+    adminMocks.createAdminClient.mockReturnValue(admin);
+
+    await getOne({ ...event(), params: { id: 'cartofi-noi-albi' } });
+    expect(calls.some((c) => c.method === 'eq' && c.args[0] === 'slug' && c.args[1] === 'cartofi-noi-albi')).toBe(true);
+
+    const bad = await getOne({ ...event(), params: { id: 'a b),or(1' } });
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe('parseSortOrder', () => {
+  it('accepts blank or a whole number in range', () => {
+    expect(parseSortOrder('')).toBeNull();
+    expect(parseSortOrder('3')).toBe(3);
+    for (const bad of [-1, 1.5, 10_001, 'abc']) expect(() => parseSortOrder(bad)).toThrow();
   });
 });

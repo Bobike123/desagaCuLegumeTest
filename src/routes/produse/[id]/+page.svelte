@@ -1,104 +1,68 @@
 <script lang="ts">
-  import { page } from "$app/stores";
+  import { browser } from "$app/environment";
+  import { siteSettings } from "$lib/stores/site-settings";
   import ProductCard from "$lib/components/ProductCard.svelte";
   import ProductImageSlideshow from "$lib/components/ProductImageSlideshow.svelte";
+  import Seo from "$lib/components/Seo.svelte";
   import { cart } from "$lib/stores/cart";
-  import { productImageUrls, productsStore, sortProductPriority, type Product } from "$lib/stores/products";
+  import { normalizeProduct, productImageUrls, productsStore, sortProductPriority, type Product } from "$lib/stores/products";
   import { PLACEHOLDER_IMAGE } from "$lib/images";
-  import { productMeasureUnitSuffix, productPromotionBadges } from "$lib/format";
+  import { formatAmount, formatCount, productMeasureUnitSuffix, productPromotionBadges } from "$lib/format";
   import { categoryMeta as getCategoryMeta } from "$lib/categories";
-  import { onDestroy } from "svelte";
+  import { cartLimit } from "$lib/cart-limits";
+  import { formatSchedule, phoneHref } from "$lib/site-settings";
 
-  let product: Product | null = null;
+  // Loaded on the server, so the name, price and meta tags are in the HTML.
+  export let data;
+
   let relatedProducts: Product[] = [];
-  let loading = true;
-  let error: string | null = null;
 
-  let alive = true;
-  let token = 0;
-  let lastLoadedId = "";
-
-  onDestroy(() => {
-    alive = false;
-  });
-
-  $: productId = $page.params.id;
-  $: if (productId && productId !== lastLoadedId) {
-    lastLoadedId = productId;
-    void loadProduct(productId);
-  }
-
+  $: settings = $siteSettings;
+  $: product = normalizeProduct(data.product);
   $: imageUrls = productImageUrls(product);
   $: slideshowImages = imageUrls.length > 0 ? imageUrls : [PLACEHOLDER_IMAGE];
-  $: currentQty = product ? ($cart.items.find((item) => item.productId === String(product?.id))?.quantity ?? 0) : 0;
-  $: catMeta = getCategoryMeta(product?.category);
+  $: currentQty = $cart.items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  $: atLimit = currentQty >= cartLimit(product.stock_quantity);
+  $: catMeta = getCategoryMeta(product.category);
   $: categoryHref = `/produse/${catMeta.slug}`;
-  $: measureUnitSuffix = productMeasureUnitSuffix(product?.measure_unit);
-  $: promotionBadges = productPromotionBadges(product?.promotion_label);
+  $: measureUnitSuffix = productMeasureUnitSuffix(product.measure_unit);
+  $: promotionBadges = productPromotionBadges(product.promotion_label);
   $: hasPromotion = promotionBadges.length > 0;
-  $: stockLabel = product?.in_stock
-    ? product.stock_quantity && product.stock_quantity > 0
-      ? `${product.stock_quantity} disponibile`
-      : "Disponibil"
-    : "Stoc epuizat";
+  $: stockLabel = !product.in_stock
+    ? "Stoc epuizat"
+    : settings.showStockQuantity && product.stock_quantity
+      ? formatCount(product.stock_quantity, "disponibil", "disponibile")
+      : "În stoc";
+  $: metaDescription =
+    product.description ||
+    `${product.name}: ${formatAmount(product.price)} lei / ${measureUnitSuffix}. Comandă online și ridică de la rulota DeSaga din Cluj-Napoca.`;
 
-  async function loadProduct(id: string) {
-    const t = ++token;
-    loading = true;
-    error = null;
-    product = null;
+  $: if (browser) void loadRelated(product.id, product.category);
+
+  async function loadRelated(id: string, category: string) {
     relatedProducts = [];
-
-    try {
-      const p = await productsStore.getById(id);
-      if (!alive || t !== token) return;
-
-      product = p;
-
-      const allProducts = await productsStore.loadAll(p.category);
-      if (!alive || t !== token) return;
-
-      relatedProducts = allProducts
-        .filter((x: Product) => String(x.id) !== String(p.id) && x.in_stock === true)
-        .sort(sortProductPriority)
-        .slice(0, 4);
-    } catch (e) {
-      if (!alive || t !== token) return;
-      error = e instanceof Error ? e.message : "Eroare necunoscută";
-    } finally {
-      if (!alive || t !== token) return;
-      loading = false;
-    }
-  }
-
-  function addToBasket() {
-    if (!product?.in_stock) return;
-    cart.addProduct(product, 1);
+    const all = await productsStore.loadAll(category);
+    if (id !== product.id) return;
+    relatedProducts = all
+      .filter((x: Product) => x.id !== id && x.in_stock === true)
+      .sort(sortProductPriority)
+      .slice(0, 4);
   }
 
   function inc() {
-    if (!product?.in_stock) return;
+    if (!product.in_stock) return;
     cart.addProduct(product, 1);
   }
 
   function dec() {
-    if (!product) return;
-    cart.setQuantity(String(product.id), Math.max(0, currentQty - 1));
+    cart.setQuantity(product.id, Math.max(0, currentQty - 1));
   }
 </script>
 
-<svelte:head>
-  <title>{product?.name || "Produs"} - DeSaga cu Legume</title>
-</svelte:head>
+<Seo title={`${product.name} - DeSaga cu Legume`} description={metaDescription} image={imageUrls[0]} />
 
 <div class="product-detail-page">
   <div class="container py-5">
-    {#if loading}
-      <div class="loading-card">
-        <div class="spinner-border" role="status" aria-label="Se încarcă"></div>
-        <div class="mt-3 text-muted">Se încarcă produsul…</div>
-      </div>
-    {:else if product}
       <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb">
           <li class="breadcrumb-item"><a href="/">Acasă</a></li>
@@ -147,8 +111,8 @@
             <div>
               <div class="price-label">Preț / {measureUnitSuffix}</div>
               <div class="price">
-                {Number(product.price ?? 0).toFixed(2)}
-                <span>RON</span>
+                {formatAmount(product.price)}
+                <span>lei</span>
                 <span class="price-unit">/ {measureUnitSuffix}</span>
               </div>
             </div>
@@ -163,7 +127,7 @@
 
             {#if product.in_stock}
               {#if currentQty === 0}
-                <button type="button" class="btn btn-primary btn-lg" on:click={addToBasket}>
+                <button type="button" class="btn btn-primary btn-lg" on:click={inc}>
                   <i class="bi bi-basket"></i> Adaugă în coș
                 </button>
               {:else}
@@ -171,13 +135,13 @@
                   <div class="stepper" role="group" aria-label="Cantitate în coș">
                     <button type="button" on:click={dec} aria-label="Scade cantitatea"><i class="bi bi-dash"></i></button>
                     <span>{currentQty}</span>
-                    <button type="button" on:click={inc} aria-label="Crește cantitatea"><i class="bi bi-plus"></i></button>
+                    <button type="button" on:click={inc} disabled={atLimit} aria-label={atLimit ? "Cantitatea maximă disponibilă este în coș" : "Crește cantitatea"}><i class="bi bi-plus"></i></button>
                   </div>
                   <a href="/cos" class="btn btn-primary"><i class="bi bi-cart"></i> Vezi coșul</a>
                 </div>
               {/if}
             {:else}
-              <a href="tel:+40729969822" class="btn btn-outline-primary btn-lg">
+              <a href={phoneHref(settings.phone)} class="btn btn-outline-primary btn-lg">
                 <i class="bi bi-telephone"></i> Sună pentru detalii
               </a>
             {/if}
@@ -185,8 +149,8 @@
 
           <div class="help-strip">
             <div><i class="bi bi-geo-alt"></i> Ridicare: Str. Constantin Brâncuși nr. 153</div>
-            <div><i class="bi bi-clock"></i> Program: L–V 9:00–18:00</div>
-            <div><i class="bi bi-telephone"></i> +40 729 969 822</div>
+            <div><i class="bi bi-clock"></i> Program: {formatSchedule(settings.hours)}</div>
+            <div><i class="bi bi-telephone"></i> {settings.phone}</div>
           </div>
         </div>
       </section>
@@ -205,20 +169,6 @@
           </div>
         </section>
       {/if}
-    {:else}
-      <div class="not-found" role="alert">
-        <div class="not-found-icon"><i class="bi bi-exclamation-triangle"></i></div>
-        <div>
-          <h1>Produs nu găsit</h1>
-          {#if error}
-            <p>{error}</p>
-          {:else}
-            <p>Produsul pe care îl cauți nu există sau nu mai este afișat.</p>
-          {/if}
-          <a href="/produse" class="btn btn-primary"><i class="bi bi-arrow-left"></i> Înapoi la produse</a>
-        </div>
-      </div>
-    {/if}
   </div>
 </div>
 
@@ -226,32 +176,6 @@
   .product-detail-page {
     background: var(--paper);
     min-height: 70vh;
-  }
-
-  .loading-card,
-  .not-found {
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--line);
-    background: #fff;
-    padding: 42px 24px;
-    text-align: center;
-  }
-
-  .not-found {
-    display: grid;
-    gap: 16px;
-    justify-items: center;
-  }
-
-  .not-found-icon {
-    width: 58px;
-    height: 58px;
-    border-radius: var(--radius);
-    display: grid;
-    place-items: center;
-    background: rgba(220, 53, 69, 0.12);
-    color: var(--desaga-red);
-    font-size: 1.4rem;
   }
 
   .product-shell {
@@ -475,6 +399,11 @@
     background: transparent;
     color: var(--desaga-blue);
     font-weight: 700;
+  }
+
+  .stepper button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .stepper span {

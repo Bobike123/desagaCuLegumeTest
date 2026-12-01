@@ -22,7 +22,7 @@ const WARMUP_S = Number(__ENV.WARMUP_S || 60);
 const HOLD_S = Number(__ENV.HOLD_S || 300);
 const HOT = __ENV.HOT === '1';
 const GROUPS = ['page', 'session', 'catalog', 'product', 'login', 'cart_add', 'cart_get', 'cart_put', 'orders_list',
-  'checkout', 'order_get', 'config', 'horeca', 'admin_stats', 'admin_orders', 'admin_product_get', 'admin_product_put'];
+  'checkout', 'order_get', 'horeca', 'admin_stats', 'admin_orders', 'admin_product_get', 'admin_product_put'];
 
 export const errorsByStatus = new Counter('errors_by_status');
 export const journeyTime = new Trend('journey_ms', true);
@@ -155,7 +155,7 @@ function buyerJourney(c, email) {
     const pid = HOT ? rnd(1, 20) * 7 + 1 : productId(); ids.push(pid);
     c.req('POST', '/api/cart', 'cart_add', { productId: pid, quantity: rnd(1, 3) }); think();
   }
-  c.req('GET', '/cos', 'page'); c.req('GET', '/api/cart', 'cart_get'); c.req('GET', '/api/config', 'config');
+  c.req('GET', '/cos', 'page'); c.req('GET', '/api/cart', 'cart_get');
   c.req('GET', '/api/orders?limit=100', 'orders_list'); think();
   const r = c.req('POST', '/api/checkout', 'checkout', {
     items: ids.map((p) => ({ productId: p, quantity: 1 })), fullName: 'Bench Buyer', phone: '0700000000',

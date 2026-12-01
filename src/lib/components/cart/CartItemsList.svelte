@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { MAX_CART_QUANTITY } from '$lib/cart-limits';
+  import { cartLimit, stockProblem } from '$lib/cart-limits';
+  import { productHref } from '$lib/stores/products';
   import { formatMoney, productMeasureUnitSuffix, productPromotionBadges } from '$lib/format';
   import { fallbackImage, optimizedImageUrl, PLACEHOLDER_IMAGE } from '$lib/images';
   import type { CartLine } from '$lib/stores/cart';
@@ -7,6 +8,7 @@
   export let items: CartLine[] = [];
   export let onQuantityChange: (productId: string, quantity: number) => void;
   export let onRemove: (productId: string) => void;
+  export let showStockQuantity = false;
 
   function rawImageUrl(image: { url?: string | null; image_url?: string | null } | string | null | undefined) {
     if (typeof image === 'string') return image.trim();
@@ -30,12 +32,12 @@
   {#each items as item (item.productId)}
     <div class:promoted={productPromotionBadges(item.promotion_label).length > 0} class="cart-row" role="listitem">
       <div class="cart-main">
-        <a class="thumb" href={`/produse/${item.productId}`} aria-label={`Vezi ${item.name}`}>
+        <a class="thumb" href={productHref(item)} aria-label={`Vezi ${item.name}`}>
           <img src={cartImageSrc(item)} alt={item.name} loading="lazy" decoding="async" on:error={fallbackImage} />
         </a>
         <div class="cart-info">
           <div class="cart-title-line">
-            <a class="cart-title" href={`/produse/${item.productId}`}>{item.name}</a>
+            <a class="cart-title" href={productHref(item)}>{item.name}</a>
             {#if productPromotionBadges(item.promotion_label).length > 0}
               <div class="promo-badges" aria-label="Etichete produs">
                 {#each productPromotionBadges(item.promotion_label) as badge}
@@ -54,12 +56,17 @@
                 class="qty-input"
                 inputmode="numeric"
                 min="0"
-                max={MAX_CART_QUANTITY}
+                max={cartLimit(item.stock_quantity)}
                 aria-label="Cantitate"
                 value={item.quantity}
-                on:input={(e) => onQuantityChange(item.productId, Number((e.target as HTMLInputElement).value))}
+                on:change={(e) => {
+                  const input = e.currentTarget as HTMLInputElement;
+                  onQuantityChange(item.productId, Number(input.value));
+                  // The store may clamp to the stock: show what was really kept.
+                  input.value = String(items.find((line) => line.productId === item.productId)?.quantity ?? 0);
+                }}
               />
-              <button class="qty-btn" type="button" aria-label="Crește cantitatea" on:click={() => onQuantityChange(item.productId, item.quantity + 1)}>
+              <button class="qty-btn" type="button" aria-label="Crește cantitatea" disabled={item.quantity >= cartLimit(item.stock_quantity)} on:click={() => onQuantityChange(item.productId, item.quantity + 1)}>
                 <i class="bi bi-plus"></i>
               </button>
             </div>
@@ -67,6 +74,11 @@
               <i class="bi bi-x-lg"></i> Elimină
             </button>
           </div>
+          {#if stockProblem(item, showStockQuantity)}
+            <p class="stock-problem" role="alert">{stockProblem(item, showStockQuantity)}</p>
+          {:else if item.stock_quantity && item.quantity >= item.stock_quantity}
+            <p class="stock-note" role="status">Ai ajuns la cantitatea maximă disponibilă.</p>
+          {/if}
         </div>
       </div>
       <div class="cart-price">
@@ -246,6 +258,25 @@
     border-color: rgba(181, 42, 47, 0.35);
     background: var(--tomato-wash);
     color: var(--tomato-deep);
+  }
+
+  .qty-btn:disabled {
+    color: var(--ink-3);
+    cursor: not-allowed;
+    background: var(--paper-2);
+  }
+
+  .stock-problem,
+  .stock-note {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--clay);
+  }
+
+  .stock-note {
+    color: var(--ink-2);
+    font-weight: 400;
   }
 
   .cart-price {

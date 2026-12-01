@@ -11,7 +11,7 @@ for i in $(seq 1 60); do
 done
 # stdout (result rows) is discarded; only stderr is inspected, minus NOTICEs.
 psqlx() { docker exec -i desaga_bench_db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q "$@" 2>&1 >/dev/null | grep -v 'NOTICE' || true; }
-for f in seed/00_bootstrap.sql $SUP/migrations/20260619_reproducible_schema.sql $SUP/migrations/20260619_admin_panels_patch.sql $SUP/migrations/20260620_guest_checkout.sql seed/05_schema_drift.sql $SUP/apply_missing_cloud_migrations.sql; do
+for f in seed/00_bootstrap.sql $SUP/migrations/20260619000000_reproducible_schema.sql $SUP/migrations/20260619000100_admin_panels_patch.sql $SUP/migrations/20260620_guest_checkout.sql seed/05_schema_drift.sql $SUP/apply_missing_cloud_migrations.sql; do
   echo "== applying $f"; out=$(psqlx < "$f"); [ -n "$out" ] && { echo "$out"; echo "FAILED on $f"; exit 1; } || true
 done
 docker exec desaga_bench_db psql -U supabase_admin -d postgres -qc "create extension if not exists pg_stat_statements;"

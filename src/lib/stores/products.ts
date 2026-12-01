@@ -20,6 +20,7 @@ export interface ProductImage {
 export interface Product {
   id: string;
   sku?: string;
+  slug?: string;
   name: string;
   description: string;
   category: string;
@@ -31,6 +32,7 @@ export interface Product {
   in_stock: boolean;
   stock_quantity?: number;
   status?: string;
+  sort_order?: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -95,13 +97,14 @@ export function productImageUrls(product: Product | null | undefined): string[] 
   return urls.length > 0 ? urls : [];
 }
 
-function normalizeProduct(raw: any): Product {
+export function normalizeProduct(raw: any): Product {
   const images = normalizeProductImages(raw?.images, raw?.image_url);
   const imageUrl = images[0]?.url ?? raw?.image_url ?? '';
 
   return {
     id: raw?.id != null ? String(raw.id) : '',
     sku: raw?.sku ?? undefined,
+    slug: raw?.slug ?? undefined,
     name: raw?.name ?? '',
     description: raw?.description ?? '',
     category: raw?.category ?? DEFAULT_CATEGORY_SLUG,
@@ -116,6 +119,7 @@ function normalizeProduct(raw: any): Product {
         ? raw.stock_quantity
         : Number(raw?.stock_quantity ?? 0),
     status: raw?.status ?? undefined,
+    sort_order: raw?.sort_order == null ? null : Number(raw.sort_order),
     created_at: raw?.created_at ?? undefined,
     updated_at: raw?.updated_at ?? undefined,
   };
@@ -129,13 +133,20 @@ export function productPriority(product: Product): number {
   return 3;
 }
 
+/** The admin's "Ordine" wins; then promotions; then name. Editing a product never moves it. */
 export function sortProductPriority(a: Product, b: Product): number {
-  const rank = productPriority(a) - productPriority(b);
-  if (rank !== 0) return rank;
+  const aOrder = a.sort_order ?? Number.MAX_SAFE_INTEGER;
+  const bOrder = b.sort_order ?? Number.MAX_SAFE_INTEGER;
+  return aOrder - bOrder || productPriority(a) - productPriority(b) || a.name.localeCompare(b.name, 'ro');
+}
 
-  const aTime = Date.parse(a.updated_at ?? a.created_at ?? '') || 0;
-  const bTime = Date.parse(b.updated_at ?? b.created_at ?? '') || 0;
-  return bTime - aTime;
+/** Slugs the product API can resolve; an all-digit one would be read as an id. */
+export function isUrlSlug(slug: unknown): slug is string {
+  return typeof slug === 'string' && /^(?!\d+$)[a-z0-9-]{1,160}$/i.test(slug);
+}
+
+export function productHref(product: { id?: string; productId?: string; slug?: string }) {
+  return `/produse/${isUrlSlug(product.slug) ? product.slug : (product.id ?? product.productId)}`;
 }
 
 export function hasProductPromotion(product: Product | null | undefined): boolean {

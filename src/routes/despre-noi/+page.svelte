@@ -1,15 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Hero from '$lib/components/Hero.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { formatSchedule, phoneHref } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
 
-  const phoneHref = 'tel:+40729969822';
+  const telHref = $derived(phoneHref($siteSettings.phone));
 
   type QuickInfoItem = { icon: string; label: string; href?: string };
 
   const stats = [
-    { value: '2.500 m²', label: 'solarii lucrate', icon: 'bi-house-heart' },
     { value: '2016', label: 'primul sezon', icon: 'bi-calendar-heart' },
-    { value: '20+', label: 'parteneri locali', icon: 'bi-people' },
     { value: 'zilnic', label: 'stoc după recoltă', icon: 'bi-arrow-repeat' },
   ] as const;
 
@@ -67,15 +68,15 @@
     },
   ] as const;
 
-  const quickInfo: QuickInfoItem[] = [
+  const quickInfo: QuickInfoItem[] = $derived([
     {
       icon: 'bi-geo-alt-fill',
       label: 'Str. Constantin Brâncuși nr. 153, Cluj-Napoca',
       href: '/contact',
     },
-    { icon: 'bi-clock-fill', label: 'L–V: 9:00–18:00' },
-    { icon: 'bi-telephone-fill', label: '+40 729 969 822', href: phoneHref },
-  ];
+    { icon: 'bi-clock-fill', label: formatSchedule($siteSettings.hours) },
+    { icon: 'bi-telephone-fill', label: $siteSettings.phone, href: telHref },
+  ]);
 
   const storyPhotos = [
     {
@@ -155,13 +156,10 @@
 
 <svelte:window onscroll={requestUpdate} onresize={requestUpdate} />
 
-<svelte:head>
-  <title>Despre noi - DeSaga cu Legume</title>
-  <meta
-    name="description"
-    content="Povestea DeSaga cu Legume: fermă locală, produse de sezon, parteneri locali și rulota DeSaga din Cluj-Napoca."
-  />
-</svelte:head>
+<Seo
+  title="Despre noi - DeSaga cu Legume"
+  description="Povestea DeSaga cu Legume: fermă locală, produse de sezon, parteneri locali și rulota DeSaga din Cluj-Napoca."
+/>
 
 <Hero
   title="Despre DeSaga cu Legume"
@@ -169,7 +167,7 @@
   eyebrow="Din fermă. Direct la rulota DeSaga."
   primaryHref="/produse"
   primaryLabel="Vezi produsele"
-  secondaryHref={phoneHref}
+  secondaryHref={telHref}
   secondaryLabel="Sună pentru stoc"
   facts={quickInfo}
   backgroundImage="/images/despre-noi/hero-produse-la-borcan.jpg"
@@ -264,7 +262,7 @@
         </div>
         <h2>Ce promitem clar</h2>
       </div>
-      <a href="/contact" class="section-link">Contact rapid <i class="bi bi-arrow-right"></i></a>
+      <a href="/contact" class="section-link">Pune-ne o întrebare <i class="bi bi-arrow-right"></i></a>
     </div>
 
     <div class="principles-grid">
@@ -290,7 +288,7 @@
         <h2>Sună sau treci pe la rulotă pentru produsele disponibile azi.</h2>
       </div>
       <div class="cta-actions">
-        <a class="btn btn-light btn-lg" href={phoneHref}>Sună acum</a>
+        <a class="btn btn-light btn-lg" href={telHref}>Sună acum</a>
         <a class="btn btn-outline-light btn-lg" href="/produse">Vezi produsele</a>
       </div>
     </div>
@@ -547,14 +545,8 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
-    max-width: 820px;
+    max-width: 420px;
     margin: 2.5rem auto 0;
-  }
-
-  @media (min-width: 768px) {
-    .stats-strip {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
   }
 
   .stat-card {

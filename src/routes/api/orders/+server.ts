@@ -48,8 +48,17 @@ export async function GET({ locals, url, setHeaders }) {
       );
     }
 
+    // order_id is the tie-breaker so pages stay stable when totals or dates repeat.
+    const sort = url.searchParams.get('sort');
+    const [column, ascending] =
+      sort === 'oldest' ? ['created_at', true]
+      : sort === 'total-desc' ? ['total_amount', false]
+      : sort === 'total-asc' ? ['total_amount', true]
+      : ['created_at', false];
+
     const { data, error, count } = await query
-      .order('created_at', { ascending: false })
+      .order(column, { ascending })
+      .order('order_id', { ascending })
       .range(pagination.offset, pagination.to);
     if (error) throw error;
 

@@ -39,10 +39,6 @@
   <span class="street-label label-buza">Strada Ioan Budai Deleanu</span>
   <span class="street-label label-milcov">Strada Milcovului</span>
 
-  <span class="route route-main-a">103G</span>
-  <span class="route route-main-b">103G</span>
-  <span class="route route-main-c">103G</span>
-
   <span class="poi poi-synevo"><i></i><span>Synevo Brancusi<br />Cluj-Napoca</span></span>
   <span class="poi poi-school"><i></i><span>Scoala Gimnaziala<br />Constantin Brancusi</span></span>
   <span class="poi poi-digi"><i></i><span>Digi</span></span>
@@ -50,12 +46,6 @@
   <span class="poi poi-carrefour"><i></i><span>Carrefour</span></span>
   <span class="poi poi-bank"><i></i><span>Banca Transilvania</span></span>
   <span class="poi poi-lumen"><i></i><span>Lumen Events Bar</span></span>
-  <span class="poi poi-bloc"><i></i><span>Bloc</span></span>
-  <span class="poi poi-dental"><i></i><span>Iancudent</span></span>
-
-  <span class="parking parking-a">P</span>
-  <span class="parking parking-b">P</span>
-  <span class="parking parking-c">P</span>
 
   <span class="desaga-marker">
     <span class="pin"></span>
@@ -119,9 +109,7 @@
   .hatched,
   .road,
   .street-label,
-  .route,
   .poi,
-  .parking,
   .desaga-marker {
     position: absolute;
   }
@@ -348,39 +336,6 @@
     transform: rotate(82deg);
   }
 
-  .route {
-    z-index: 10;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 31px;
-    height: 20px;
-    padding: 0 4px;
-    color: #ffffff;
-    background: #2f66ad;
-    border: 2px solid #ffffff;
-    border-radius: 4px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1;
-    box-shadow: 0 1px 2px rgba(24, 45, 65, 0.18);
-  }
-
-  .route-main-a {
-    left: 20%;
-    top: 30%;
-  }
-
-  .route-main-b {
-    left: 48%;
-    top: 56%;
-  }
-
-  .route-main-c {
-    right: 18%;
-    bottom: 7%;
-  }
-
   .poi {
     z-index: 11;
     display: flex;
@@ -432,14 +387,6 @@
     background: #6275e9;
   }
 
-  .poi-dental {
-    color: #e33943;
-  }
-
-  .poi-dental i {
-    background: #f1505a;
-  }
-
   .poi-synevo {
     left: 15%;
     top: 8%;
@@ -473,46 +420,6 @@
   .poi-lumen {
     left: 2%;
     bottom: 30%;
-  }
-
-  .poi-bloc {
-    right: 23%;
-    bottom: 25%;
-  }
-
-  .poi-dental {
-    right: 5%;
-    bottom: 14%;
-  }
-
-  .parking {
-    z-index: 12;
-    display: grid;
-    width: 23px;
-    height: 23px;
-    place-items: center;
-    color: #5567ff;
-    background: #edf0ff;
-    border: 2px solid #ffffff;
-    border-radius: var(--radius-lg);
-    font-size: 0.8rem;
-    font-weight: 700;
-    box-shadow: 0 1px 4px rgba(24, 45, 65, 0.18);
-  }
-
-  .parking-a {
-    left: 50%;
-    top: 44%;
-  }
-
-  .parking-b {
-    left: 32%;
-    bottom: 16%;
-  }
-
-  .parking-c {
-    right: 14%;
-    bottom: 29%;
   }
 
   .desaga-marker {
@@ -565,8 +472,6 @@
 
   .map-preview.compact .street-label,
   .map-preview.compact .poi,
-  .map-preview.compact .parking,
-  .map-preview.compact .route-main-c,
   .map-preview.compact .road-small-d,
   .map-preview.compact .road-small-e {
     display: none;
@@ -610,11 +515,8 @@
     .poi-school,
     .poi-synevo,
     .poi-lumen,
-    .poi-bloc,
-    .poi-dental,
     .label-buza,
-    .label-milcov,
-    .route-main-c {
+    .label-milcov {
       display: none;
     }
 

@@ -16,10 +16,10 @@ describe('buildOrderMail', () => {
 
     expect(subject).toContain('Comandă nouă DS-1');
     expect(htmlContent).not.toContain('<script>');
-    expect(htmlContent).not.toContain('<img');
+    expect(htmlContent).not.toContain('<img src=x>');
     expect(htmlContent).not.toContain('<b>Ion</b>');
     expect(htmlContent).toContain('&lt;script&gt;');
-    expect(htmlContent).toContain('12.00 RON');
+    expect(htmlContent).toContain('12,00&nbsp;lei');
   });
 
   it('shows name, phone, products and pickup location', () => {
@@ -35,8 +35,8 @@ describe('buildOrderMail', () => {
     });
 
     expect(subject).toContain('Maria Pop');
-    for (const text of ['Maria Pop', '+40 729 969 822', 'tel:+40729969822', 'Roșii', '8.50 RON', 'Total: 25.50 RON', 'Rulota DeSaga', 'cash la ridicare'])
+    for (const text of ['Maria Pop', '+40 729 969 822', 'tel:+40729969822', 'Roșii', '× 3', '25,50&nbsp;lei', 'Total de plată', 'Rulota DeSaga', 'Cash la ridicare', '#DS-2'])
       expect(htmlContent).toContain(text);
-    expect(htmlContent).not.toContain('Mesajul clientului');
+    expect(htmlContent).not.toContain('>Mesaj<');
   });
 });

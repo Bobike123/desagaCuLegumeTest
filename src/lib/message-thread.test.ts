@@ -119,7 +119,7 @@ describe('topicMeta / conversationTitle / conversationContext', () => {
     const item = mapConversation({ id: '1' }, order());
     const ctx = conversationContext(item);
     expect(ctx).toContain(topicMeta('ORDER').label);
-    expect(ctx).toContain('RON');
+    expect(ctx).toContain('lei');
   });
 });
 

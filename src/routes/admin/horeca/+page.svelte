@@ -21,66 +21,55 @@
     updatedAt: string;
   };
 
-  const statuses = [
-    { key: 'ALL', label: 'Toate' },
-    { key: 'NEW', label: 'Noi' },
-    { key: 'CONTACTED', label: 'Contactate' },
-    { key: 'OFFER_SENT', label: 'Ofertă trimisă' },
-    { key: 'CLOSED', label: 'Închise' },
-  ];
+  const statusLabels: Record<string, string> = {
+    NEW: 'Nouă',
+    CONTACTED: 'Contactată',
+    OFFER_SENT: 'Ofertă trimisă',
+    CLOSED: 'Închisă',
+  };
+
+  // One forward step per status, so the usual flow is a single tap from the list.
+  const nextStep: Record<string, { label: string; status: string; icon: string } | undefined> = {
+    NEW: { label: 'Contactat', status: 'CONTACTED', icon: 'bi-telephone-outbound' },
+    CONTACTED: { label: 'Ofertă trimisă', status: 'OFFER_SENT', icon: 'bi-send' },
+    OFFER_SENT: { label: 'Închide', status: 'CLOSED', icon: 'bi-check2-circle' },
+  };
 
   let items: HorecaRequest[] = [];
-  let selected: HorecaRequest | null = null;
   let loading = true;
-  let saving = false;
+  let busyId = '';
   let error = '';
   let success = '';
   let query = '';
-  let statusFilter = 'ALL';
-  let adminNoteDraft = '';
+  let openId = '';
+  let noteDraft = '';
+
+  const dateFormat = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   function formatDate(value: string) {
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '-';
-    return date.toLocaleString('ro-RO', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return Number.isNaN(date.getTime()) ? '-' : dateFormat.format(date);
   }
 
-  function statusLabel(value: string) {
-    const labels: Record<string, string> = {
-      NEW: 'Nouă',
-      CONTACTED: 'Contactată',
-      OFFER_SENT: 'Ofertă trimisă',
-      CLOSED: 'Închisă',
-    };
-    return labels[value] ?? value;
-  }
-
-  function statusClass(value: string) {
-    if (value === 'NEW') return 'danger';
-    if (value === 'CONTACTED') return 'warn';
-    if (value === 'OFFER_SENT') return 'info';
+  function pillClass(status: string) {
+    if (status === 'NEW') return 'fresh';
+    if (status === 'CONTACTED' || status === 'OFFER_SENT') return 'warn';
     return 'neutral';
+  }
+
+  function flash(message: string) {
+    success = message;
+    setTimeout(() => (success = ''), 3000);
   }
 
   async function loadItems() {
     loading = true;
     error = '';
-    success = '';
     try {
       const res = await fetch('/api/horeca?limit=100');
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error ?? 'Nu am putut încărca cererile HORECA.');
       items = Array.isArray(data?.items) ? data.items : [];
-      selected = selected
-        ? items.find((item) => item.id === selected?.id) ?? items[0] ?? null
-        : items[0] ?? null;
-      adminNoteDraft = selected?.adminNote ?? '';
     } catch (err) {
       error = err instanceof Error ? err.message : 'Nu am putut încărca cererile HORECA.';
     } finally {
@@ -88,48 +77,49 @@
     }
   }
 
-  function selectItem(item: HorecaRequest) {
-    selected = item;
-    adminNoteDraft = item.adminNote ?? '';
-    success = '';
-    error = '';
+  function toggle(item: HorecaRequest) {
+    openId = openId === item.id ? '' : item.id;
+    noteDraft = item.adminNote ?? '';
   }
 
-  async function updateSelected(status?: string) {
-    if (!selected || saving) return;
-    saving = true;
+  async function update(item: HorecaRequest, status: string, note?: string) {
+    if (busyId) return;
+    busyId = item.id;
     error = '';
     success = '';
     try {
       const res = await fetch('/api/horeca', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: selected.id, status: status ?? selected.status, adminNote: adminNoteDraft }),
+        body: JSON.stringify({ id: item.id, status, adminNote: note ?? item.adminNote ?? '' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error ?? 'Nu am putut actualiza cererea.');
       const updated = data.item as HorecaRequest;
-      items = items.map((item) => (item.id === updated.id ? updated : item));
-      selected = updated;
-      adminNoteDraft = updated.adminNote ?? '';
-      success = 'Cererea a fost actualizată.';
+      items = items.map((row) => (row.id === updated.id ? updated : row));
+      flash(`${item.businessName}: ${statusLabels[updated.status] ?? updated.status}.`);
     } catch (err) {
       error = err instanceof Error ? err.message : 'Nu am putut actualiza cererea.';
     } finally {
-      saving = false;
+      busyId = '';
     }
   }
 
-  $: filtered = items.filter((item) => {
-    const q = query.trim().toLowerCase();
-    const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
-    if (!q) return matchesStatus;
-    const text =
-      `${item.businessName} ${item.contactName} ${item.phone} ${item.email ?? ''} ${item.city ?? ''} ${item.productsNeeded}`.toLowerCase();
-    return matchesStatus && text.includes(q);
-  });
-  $: totalNew = items.filter((item) => item.status === 'NEW').length;
-  $: totalOpen = items.filter((item) => item.status !== 'CLOSED').length;
+  // Open requests first, closed ones at the bottom; newest first inside each group.
+  $: sorted = items
+    .filter((item) => {
+      const q = query.trim().toLowerCase();
+      if (!q) return true;
+      return `${item.businessName} ${item.contactName} ${item.phone} ${item.email ?? ''} ${item.city ?? ''} ${item.productsNeeded}`
+        .toLowerCase()
+        .includes(q);
+    })
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(a.status === 'CLOSED') - Number(b.status === 'CLOSED') ||
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
 
   onMount(loadItems);
 </script>
@@ -140,455 +130,406 @@
 
 <div class="admin-page">
   <header class="topbar">
-    <div>
-      <p class="eyebrow">B2B</p>
-      <h1>HORECA</h1>
-      <p>Cereri de ofertă de la restaurante, cafenele, magazine și parteneri locali.</p>
-    </div>
-    <button class="pill" on:click={loadItems} disabled={loading}>
-      <i class="bi bi-arrow-clockwise"></i> Reîncarcă
+    <h1>HORECA</h1>
+    <button class="refresh" on:click={loadItems} disabled={loading}>
+      <i class="bi bi-arrow-clockwise"></i> {loading ? 'Se încarcă…' : 'Reîncarcă'}
     </button>
   </header>
 
-  {#if error}<div class="notice danger">{error}</div>{/if}
-  {#if success}<div class="notice success">{success}</div>{/if}
-
-  <section class="stats">
-    <div><span>Total cereri</span><strong>{loading ? '…' : items.length}</strong></div>
-    <div><span>Cereri noi</span><strong>{loading ? '…' : totalNew}</strong></div>
-    <div><span>Deschise</span><strong>{loading ? '…' : totalOpen}</strong></div>
-  </section>
+  {#if error}
+    <div class="notice danger" role="alert"><i class="bi bi-exclamation-triangle"></i><span>{error}</span></div>
+  {/if}
+  {#if success}
+    <div class="notice success" role="status"><i class="bi bi-check-circle"></i><span>{success}</span></div>
+  {/if}
 
   <section class="toolbar">
-    <label class="searchBox" aria-label="Caută cereri HORECA">
+    <label class="searchBox" aria-label="Caută cereri">
       <i class="bi bi-search" aria-hidden="true"></i>
-      <input type="search" placeholder="Caută business, telefon, oraș, produse..." bind:value={query} />
+      <input type="search" placeholder="Caută firmă, contact, telefon, oraș sau produse" bind:value={query} />
     </label>
-    <div class="filters">
-      {#each statuses as status}
-        <button
-          type="button"
-          class:active={statusFilter === status.key}
-          on:click={() => (statusFilter = status.key)}
-        >
-          {status.label}
-        </button>
-      {/each}
-    </div>
+    <span class="count">{loading ? '…' : sorted.length} cereri</span>
   </section>
 
   {#if loading}
-    <section class="stateCard">
-      <span class="spinner" aria-hidden="true"></span>
-      <strong>Se încarcă cererile HORECA…</strong>
-    </section>
-  {:else if items.length === 0}
+    <section class="stateCard"><span class="spinner" aria-hidden="true"></span><strong>Se încarcă cererile…</strong></section>
+  {:else if sorted.length === 0}
     <section class="emptyCard">
       <i class="bi bi-shop"></i>
-      <h2>Nu există cereri HORECA încă</h2>
-      <p>Cererile trimise din pagina publică /horeca vor apărea aici.</p>
-      <a class="pill primary" href="/horeca" target="_blank" rel="noopener noreferrer">
-        Vezi pagina publică
-      </a>
+      <h2>Nicio cerere</h2>
+      <p>Cererile de ofertă de la restaurante și magazine apar aici.</p>
     </section>
   {:else}
-    <div class="workspace">
-      <aside class="listPanel">
-        {#if filtered.length === 0}
-          <div class="muted">Nu există cereri pentru filtrul curent.</div>
-        {:else}
-          {#each filtered as item (item.id)}
-            <button
-              class:selected={selected?.id === item.id}
-              class="requestBtn"
-              type="button"
-              on:click={() => selectItem(item)}
-            >
-              <div class="requestTop">
-                <strong>{item.businessName}</strong>
-                <span class={`tag ${statusClass(item.status)}`}>{statusLabel(item.status)}</span>
-              </div>
-              <p>{item.contactName} · {item.phone}</p>
-              <small>{item.productsNeeded}</small>
-              <time>{formatDate(item.createdAt)}</time>
+    <ul class="list" aria-label="Cereri HORECA">
+      {#each sorted as item (item.id)}
+        {@const step = nextStep[item.status]}
+        {@const open = openId === item.id}
+        <li class:open class:closed={item.status === 'CLOSED'}>
+          <div class="hrow">
+            <button class="main" type="button" aria-expanded={open} on:click={() => toggle(item)}>
+              <span class="who">
+                <strong>{item.businessName} · {item.contactName}</strong>
+                <small>{formatDate(item.createdAt)}{item.city ? ` · ${item.city}` : ''} · {item.productsNeeded}</small>
+              </span>
             </button>
-          {/each}
-        {/if}
-      </aside>
 
-      <section class="detailPanel">
-        {#if selected}
-          <header class="detailHead">
-            <div>
-              <h2>{selected.businessName}</h2>
-              <p>{selected.businessType ?? 'Business'} · {selected.city ?? 'Oraș nespecificat'}</p>
-            </div>
-            <span class={`tag ${statusClass(selected.status)}`}>{statusLabel(selected.status)}</span>
-          </header>
+            <a class="call" href={`tel:${item.phone.replace(/[^\d+]/g, '')}`} aria-label={`Sună ${item.contactName}`}>
+              <i class="bi bi-telephone" aria-hidden="true"></i><span>{item.phone}</span>
+            </a>
 
-          <div class="detailGrid">
-            <div><span>Persoană contact</span><strong>{selected.contactName}</strong></div>
-            <div>
-              <span>Telefon</span>
-              <a href={`tel:${selected.phone}`}>{selected.phone}</a>
-            </div>
-            <div>
-              <span>Email</span>
-              {#if selected.email}
-                <a href={`mailto:${selected.email}`}>{selected.email}</a>
-              {:else}
-                <strong>-</strong>
-              {/if}
-            </div>
-            <div><span>Contact preferat</span><strong>{selected.preferredContact}</strong></div>
-            <div class="full">
-              <span>Adresă / zonă</span>
-              <strong>{selected.address || selected.city || '-'}</strong>
-            </div>
-            <div class="full">
-              <span>Produse dorite</span>
-              <p>{selected.productsNeeded}</p>
-            </div>
-            <div><span>Cantitate estimată</span><strong>{selected.estimatedQuantity || '-'}</strong></div>
-            <div><span>Frecvență</span><strong>{selected.frequency || '-'}</strong></div>
-            <div class="full">
-              <span>Mesaj</span>
-              <p>{selected.message || '-'}</p>
-            </div>
+            <em class={`stat ${pillClass(item.status)}`}>{statusLabels[item.status] ?? item.status}</em>
+
+            {#if step}
+              <button class="act" type="button" disabled={busyId === item.id} on:click={() => update(item, step.status)}>
+                <i class={`bi ${step.icon}`} aria-hidden="true"></i>
+                {busyId === item.id ? 'Se salvează…' : step.label}
+              </button>
+            {:else}
+              <span class="gap"></span>
+            {/if}
+
+            <button class="chev" type="button" aria-label={open ? 'Închide detaliile' : 'Deschide detaliile'} aria-expanded={open} on:click={() => toggle(item)}>
+              <i class={`bi ${open ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
+            </button>
           </div>
 
-          <div class="adminBox">
-            <label for="admin-note">Notă internă</label>
-            <textarea
-              id="admin-note"
-              rows="4"
-              bind:value={adminNoteDraft}
-              placeholder="Ex: sunat, ofertă trimisă, cantități confirmate..."
-            ></textarea>
-            <div class="statusActions">
-              <button type="button" disabled={saving} on:click={() => updateSelected('CONTACTED')}>
-                Contactată
-              </button>
-              <button type="button" disabled={saving} on:click={() => updateSelected('OFFER_SENT')}>
-                Ofertă trimisă
-              </button>
-              <button type="button" disabled={saving} on:click={() => updateSelected('CLOSED')}>
-                Închide
-              </button>
-              <button class="primary" type="button" disabled={saving} on:click={() => updateSelected()}>
-                {saving ? 'Se salvează…' : 'Salvează nota'}
-              </button>
+          {#if open}
+            <div class="panelIn">
+              <dl class="facts">
+                {#if item.businessType}<div><dt>Tip</dt><dd>{item.businessType}</dd></div>{/if}
+                {#if item.address || item.city}<div><dt>Adresă</dt><dd>{[item.address, item.city].filter(Boolean).join(', ')}</dd></div>{/if}
+                <div><dt>Produse</dt><dd>{item.productsNeeded}</dd></div>
+                {#if item.estimatedQuantity}<div><dt>Cantitate</dt><dd>{item.estimatedQuantity}</dd></div>{/if}
+                {#if item.frequency}<div><dt>Frecvență</dt><dd>{item.frequency}</dd></div>{/if}
+                <div><dt>Contact</dt><dd>{item.preferredContact}</dd></div>
+                {#if item.email}<div><dt>Email</dt><dd><a href={`mailto:${item.email}`}>{item.email}</a></dd></div>{/if}
+                {#if item.message}<div><dt>Mesaj</dt><dd>{item.message}</dd></div>{/if}
+              </dl>
+
+              <label class="note">
+                <span>Notă internă</span>
+                <textarea rows="3" bind:value={noteDraft} disabled={busyId === item.id}></textarea>
+              </label>
+
+              <div class="bar">
+                <button class="act" type="button" disabled={busyId === item.id || noteDraft === (item.adminNote ?? '')} on:click={() => update(item, item.status, noteDraft)}>
+                  <i class="bi bi-save" aria-hidden="true"></i> Salvează nota
+                </button>
+                <span class="chips" role="group" aria-label="Schimbă starea">
+                  {#each Object.entries(statusLabels) as [value, label]}
+                    <button type="button" class:on={item.status === value} aria-pressed={item.status === value} disabled={busyId === item.id || item.status === value} on:click={() => update(item, value, noteDraft)}>{label}</button>
+                  {/each}
+                </span>
+              </div>
             </div>
-          </div>
-        {:else}
-          <div class="muted">Selectează o cerere HORECA.</div>
-        {/if}
-      </section>
-    </div>
+          {/if}
+        </li>
+      {/each}
+    </ul>
   {/if}
 </div>
 
 <style>
-  h1 {
-    font-size: clamp(2.2rem, 7vw, 4.6rem);
-  }
-
-  h2 {
-    margin: 0;
-    font-weight: 700;
-    font-size: clamp(1.35rem, 3vw, 2rem);
-    letter-spacing: -0.04em;
-    color: var(--ink);
-  }
-
-  /* Topbar override: stack pill below heading text on all sizes */
-  .topbar p:not(.eyebrow) {
-    max-width: 720px;
-    margin: 12px 0 0;
-    color: var(--muted);
-  }
-
-  /* Action buttons */
-  .pill,
-  .filters button,
-  .statusActions button {
-    min-height: 44px;
+  .refresh {
+    min-height: 46px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
-    padding: 0 15px;
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
+    padding: 0 18px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-  }
-
-  .pill.primary,
-  .statusActions .primary {
-    background: var(--accent);
-    color: #fffdf7;
-    border-color: transparent;
-  }
-
-  /* Stats strip */
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .stats div {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: rgba(255, 253, 247, 0.92);
-    box-shadow: 0 20px 56px rgba(35, 51, 30, 0.09);
-    padding: 18px;
-  }
-
-  .stats span {
-    display: block;
-    color: var(--muted);
+    justify-content: center;
+    gap: 9px;
     font-weight: 700;
-    margin-bottom: 6px;
-  }
-
-  .stats strong {
-    font-size: 2.2rem;
-    font-weight: 700;
-    letter-spacing: -0.06em;
+    cursor: pointer;
+    background: var(--surface);
     color: var(--ink);
   }
 
-  /* Search + filter toolbar */
   .toolbar {
+    margin-bottom: 14px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    margin-bottom: 16px;
+    grid-template-columns: minmax(240px, 1fr) auto;
+    gap: 10px;
     align-items: center;
   }
 
-  .filters {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+  .searchBox > input {
+    min-height: 48px;
+    font-size: max(16px, 1rem); /* below 16px iOS zooms the page on focus */
   }
 
-  .filters button.active {
-    background: rgba(139, 212, 80, 0.22);
-    color: var(--accent);
-    border-color: rgba(139, 212, 80, 0.4);
-  }
-
-  /* Two-panel workspace */
-  .workspace {
-    display: grid;
-    grid-template-columns: 360px minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .listPanel,
-  .detailPanel {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: rgba(255, 253, 247, 0.92);
-    box-shadow: 0 20px 56px rgba(35, 51, 30, 0.09);
-    padding: 18px;
-  }
-
-  .listPanel {
-    display: grid;
-    gap: 10px;
-    align-content: start;
-    max-height: calc(100vh - 310px);
-    overflow: auto;
-  }
-
-  /* Request list items */
-  .requestBtn {
-    text-align: left;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: #fff;
-    padding: 13px;
-    cursor: pointer;
-    width: 100%;
-  }
-
-  .requestBtn.selected {
-    outline: 3px solid rgba(139, 212, 80, 0.24);
-    border-color: rgba(39, 79, 42, 0.35);
-  }
-
-  .requestTop {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    align-items: flex-start;
-  }
-
-  .requestBtn p,
-  .requestBtn small,
-  .requestBtn time,
-  .muted,
-  .detailHead p {
+  .count {
     color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
   }
 
-  .requestBtn p {
-    margin: 6px 0;
+  .toolbar,
+  .list {
+    max-width: 1040px;
   }
 
-  .requestBtn small {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
     overflow: hidden;
   }
 
-  .requestBtn time {
-    display: block;
-    margin-top: 6px;
-    font-size: 0.82rem;
+  .list > li + li {
+    border-top: 1px solid var(--line);
   }
 
-  /* Status tags */
-  .tag {
-    border-radius: var(--radius-sm);
-    padding: 6px 9px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    white-space: nowrap;
-    flex-shrink: 0;
+  .list > li.open {
+    background: #fffef9;
   }
 
-  .tag.danger  { background: #fff1f1; color: #842029; }
-  .tag.warn    { background: #fff7db; color: #725100; }
-  .tag.info    { background: #e9f0ff; color: #173b7a; }
-  .tag.neutral { background: #ece8dd; color: #65685d; }
-
-  /* Detail panel */
-  .detailHead {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-    align-items: flex-start;
+  .list > li.closed .main {
+    opacity: 0.55;
   }
 
-  .detailGrid {
+  /* Not ".row": Bootstrap's global .row has negative margins. */
+  .hrow {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto auto auto 44px;
+    align-items: center;
     gap: 10px;
+    padding: 6px 8px 6px 14px;
   }
 
-  .detailGrid div {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: rgba(255, 255, 255, 0.55);
-    padding: 12px;
-  }
-
-  .detailGrid .full {
-    grid-column: 1 / -1;
-  }
-
-  .detailGrid span {
-    display: block;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 700;
-    margin-bottom: 5px;
-  }
-
-  .detailGrid a,
-  .detailGrid strong {
+  .main {
+    min-width: 0;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .who {
+    display: grid;
+    min-width: 0;
+  }
+
+  .who strong,
+  .who small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .who small {
+    color: var(--muted);
+  }
+
+  .call {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
     font-weight: 700;
     text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .stat {
+    padding: 3px 10px;
+    border-radius: var(--radius-sm);
+    font-style: normal;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .stat.fresh { background: #dbeafe; color: #1e3a8a; }
+  .stat.warn { background: #fff1c2; color: #7a5200; }
+  .stat.neutral { background: #ece8dd; color: #5b5f52; }
+
+  .act {
+    min-height: 44px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: #fffdf7;
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .act:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .chev {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .panelIn {
+    display: grid;
+    gap: 12px;
+    padding: 10px 14px 14px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 0;
+  }
+
+  .facts > div {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .facts dt {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .facts dd {
+    margin: 0;
     overflow-wrap: anywhere;
   }
 
-  .detailGrid p {
-    margin: 0;
-    white-space: pre-wrap;
-    color: var(--ink);
-  }
-
-  /* Internal note + status actions */
-  .adminBox {
-    display: grid;
-    gap: 10px;
-    margin-top: 16px;
-  }
-
-  .adminBox > label {
+  .facts a {
+    color: var(--accent);
     font-weight: 700;
-    color: var(--ink);
   }
 
-  textarea {
+  .note {
+    display: grid;
+    gap: 6px;
+  }
+
+  .note span {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .note textarea {
     width: 100%;
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     padding: 12px;
     background: #fff;
     color: var(--ink);
+    font: inherit;
+    font-size: max(16px, 1rem);
     resize: vertical;
-    font-weight: 600;
-    min-height: 90px;
   }
 
-  .statusActions {
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    justify-content: flex-end;
   }
 
-  /* ---- Responsive ---- */
+  .chips button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-  @media (max-width: 991.98px) {
-    .workspace,
+  .chips button.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fffdf7;
+  }
+
+  .chips button:disabled {
+    cursor: default;
+  }
+
+  /* Phone: who + chevron, then phone / status, then the main action. */
+  @media (max-width: 760px) {
+    .gap {
+      display: none;
+    }
+
+    .hrow {
+      grid-template-columns: minmax(0, 1fr) auto 44px;
+      grid-template-areas:
+        'main main chev'
+        'call stat stat'
+        'act act act';
+      row-gap: 6px;
+    }
+
+    .main {
+      grid-area: main;
+    }
+
+    .call {
+      grid-area: call;
+    }
+
+    .stat {
+      grid-area: stat;
+      justify-self: end;
+    }
+
+    .act {
+      grid-area: act;
+    }
+
+    .chev {
+      grid-area: chev;
+    }
+
     .toolbar {
       grid-template-columns: 1fr;
     }
 
-    .listPanel {
-      max-height: none;
-    }
-
-    .topbar {
-      display: grid;
-      align-items: stretch;
-    }
-
-    .pill {
-      width: 100%;
-    }
-
-    .filters {
-      justify-content: flex-start;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .stats,
-    .detailGrid {
+    .facts > div {
       grid-template-columns: 1fr;
+      gap: 2px;
     }
 
-    .detailHead {
-      display: grid;
-    }
-
-    .statusActions button {
+    .topbar .refresh {
       width: 100%;
     }
   }

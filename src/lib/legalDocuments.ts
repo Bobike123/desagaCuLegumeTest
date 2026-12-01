@@ -1,15 +1,21 @@
 import type { LegalDocumentData } from '$lib/components/LegalDocument.svelte';
+import { COMPANY } from '$lib/seo/site';
+import { DEFAULT_SETTINGS } from '$lib/site-settings';
 
-const updated = 'Ultima actualizare: 3 iunie 2026';
-const companyName = 'DESAGA CU LEGUME S.R.L.';
+const updated = 'Ultima actualizare: 30 noiembrie 2026';
+const companyName = COMPANY.name;
 const brandName = 'DeSaga cu Legume';
-const registeredOffice = 'Sat Jucu de Mijloc, Comuna Jucu, nr. 217B, județ Cluj, România';
+const registeredOffice = COMPANY.registeredOffice;
 const operatingLocation = 'Cluj-Napoca, Str. Constantin Brâncuși nr. 153';
-const tradeRegisterNumber = 'J12/3492/04.09.2019';
-const euid = 'ROONRC.J12/3492/2019';
-const taxId = '41600010';
+const tradeRegisterNumber = COMPANY.tradeRegisterNumber;
+const euid = COMPANY.euid;
+const taxId = COMPANY.taxId;
 const phone = '+40 729 969 822';
-const contactChannels = `pagina Contact din website sau telefonic la ${phone}`;
+// LegalDocument swaps in the phone and email set in /admin/setari.
+const email = DEFAULT_SETTINGS.contactEmail;
+const contactChannels = `e-mail la ${email}, telefonic la ${phone} sau pagina Contact din website`;
+const salParagraph =
+  'Consumatorii pot apela la procedura de soluționare alternativă a litigiilor (SAL) organizată de Autoritatea Națională pentru Protecția Consumatorilor: https://reclamatiisal.anpc.ro/ .';
 const mainActivity = '4631 - Comerț cu ridicata al fructelor și legumelor';
 const registrationCertificate = 'Seria B nr. 3947243, eliberat la 05.09.2019';
 
@@ -262,7 +268,7 @@ export const termsAndConditions: LegalDocumentData = {
     {
       title: 'Scopul website-ului',
       paragraphs: [
-        'Website-ul permite utilizatorilor să consulte informații despre produse, disponibilitate, prețuri, furnizori locali, opțiuni de livrare sau ridicare și să plaseze comenzi pentru produse proaspete.',
+        'Website-ul permite utilizatorilor să consulte informații despre produse, disponibilitate, prețuri, furnizori locali și să plaseze comenzi pentru produse proaspete, cu ridicare de la rulota DeSaga.',
         'Website-ul nu este o platformă de procesare a plăților online. Plata, dacă este aplicabilă, se realizează la livrare, la ridicare sau printr-o modalitate confirmată direct de DeSaga cu Legume.',
       ],
     },
@@ -298,7 +304,7 @@ export const termsAndConditions: LegalDocumentData = {
     {
       title: 'Prețuri',
       paragraphs: [
-        'Prețurile sunt afișate în RON și includ TVA dacă DeSaga cu Legume este plătitoare de TVA sau conform regimului fiscal aplicabil. Costurile de livrare, dacă există, sunt afișate separat sau comunicate înainte de confirmarea comenzii.',
+        'Prețurile sunt afișate în lei (RON) și includ TVA dacă DeSaga cu Legume este plătitoare de TVA sau conform regimului fiscal aplicabil. Costurile de livrare, dacă există, sunt afișate separat sau comunicate înainte de confirmarea comenzii.',
         'Prețul aplicabil este cel comunicat și confirmat pentru comandă. În cazul unor erori evidente de preț, de stoc sau de descriere, DeSaga cu Legume poate refuza sau anula comanda, cu informarea clientului.',
         'Pentru produse vândute la greutate, valoarea finală poate varia în funcție de greutatea pregătită efectiv. Diferențele rezonabile vor fi comunicate clientului la confirmare sau la predare, după caz.',
       ],
@@ -306,7 +312,7 @@ export const termsAndConditions: LegalDocumentData = {
     {
       title: 'Procesul de plasare a comenzii',
       paragraphs: [
-        'Clientul selectează produsele disponibile, le adaugă în coș, alege livrare sau ridicare, completează datele necesare și transmite comanda prin website.',
+        'Clientul selectează produsele disponibile, le adaugă în coș, alege ridicarea de la rulotă, completează datele necesare și transmite comanda prin website.',
         'Transmiterea comenzii reprezintă o solicitare de cumpărare. Contractul este considerat încheiat numai după confirmarea expresă a comenzii de către DeSaga cu Legume, prin e-mail, telefon, mesaj sau actualizarea statusului comenzii.',
       ],
     },
@@ -352,6 +358,7 @@ export const termsAndConditions: LegalDocumentData = {
       paragraphs: [
         `Pentru orice problemă privind o comandă, clientul trebuie să contacteze mai întâi ${brandName} prin ${contactChannels}, pentru soluționare amiabilă.`,
         'Consumatorii pot utiliza și mecanismele puse la dispoziție de autoritățile competente din România și Uniunea Europeană, inclusiv Autoritatea Națională pentru Protecția Consumatorilor, în condițiile legii.',
+        salParagraph,
       ],
     },
     {
@@ -372,6 +379,13 @@ export const deliveryPickupPolicy: LegalDocumentData = {
   intro:
     'Această politică descrie modul în care DeSaga cu Legume organizează livrarea sau ridicarea comenzilor de produse proaspete, în funcție de disponibilitate, zonă și intervalul confirmat cu clientul.',
   sections: [
+    {
+      title: 'Comenzile de pe website',
+      paragraphs: [
+        'Comenzile plasate prin website se ridică de la rulota DeSaga, fără cost de ridicare, cu plata în numerar la preluare. Website-ul nu aplică și nu încasează taxe de livrare.',
+        'Secțiunile despre livrare de mai jos se aplică numai dacă o livrare este convenită separat cu DeSaga cu Legume.',
+      ],
+    },
     {
       title: 'Zone de livrare',
       paragraphs: [
@@ -507,6 +521,7 @@ export const returnsComplaintsPolicy: LegalDocumentData = {
       title: 'Soluționare amiabilă și autorități',
       paragraphs: [
         'Obiectivul nostru este soluționarea amiabilă și rapidă a reclamațiilor. Dacă nu sunteți mulțumit de răspunsul primit, vă puteți adresa autorităților competente pentru protecția consumatorilor, în condițiile legii.',
+        salParagraph,
       ],
     },
   ],
@@ -543,7 +558,7 @@ export const companyInformation: LegalDocumentData = {
     {
       title: 'Date din certificatul de înregistrare',
       paragraphs: [
-        'Datele comerciale de mai jos sunt preluate din certificatul de înregistrare al societății și trebuie păstrate aliniate cu documentele oficiale ale comerciantului.',
+        'Datele comerciale de mai jos sunt preluate din certificatul de înregistrare al societății.',
       ],
       table: {
         headers: ['Element', 'Valoare'],
@@ -555,14 +570,12 @@ export const companyInformation: LegalDocumentData = {
           ['Număr de ordine în registrul comerțului', tradeRegisterNumber],
         ],
       },
-      callout:
-        'Dacă societatea își schimbă sediul, datele fiscale, punctul de lucru sau canalele oficiale de contact, aceste informații trebuie actualizate înainte de publicarea website-ului.',
     },
     {
       title: 'Activitate',
       paragraphs: [
         `${brandName} comercializează legume, fructe, produse proaspete și produse locale provenite de la furnizori de piață și parteneri locali, în funcție de disponibilitate, sezon și stoc. Activitatea principală înregistrată este ${mainActivity}.`,
-        'Website-ul permite informarea clienților, crearea de conturi, plasarea comenzilor și alegerea opțiunilor de livrare sau ridicare, fără procesare de plăți online.',
+        'Website-ul permite informarea clienților, crearea de conturi, plasarea comenzilor cu ridicare de la rulota DeSaga, fără procesare de plăți online.',
       ],
     },
     {

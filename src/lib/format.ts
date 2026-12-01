@@ -78,8 +78,27 @@ export function isPromotedProduct(value: unknown): boolean {
   return normalizeProductPromotionLabel(value) !== 'NONE';
 }
 
+const amountFormat = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** 1234.5 -> "1.234,50" */
+export function formatAmount(value: number | string | null | undefined): string {
+  return amountFormat.format(Number(value ?? 0));
+}
+
+export function currencyLabel(currency = 'RON'): string {
+  return !currency || currency === 'RON' ? 'lei' : currency;
+}
+
 export function formatMoney(value: number, currency = 'RON'): string {
-  return `${Number(value ?? 0).toFixed(2)} ${currency || 'RON'}`;
+  return `${formatAmount(value)} ${currencyLabel(currency)}`;
+}
+
+/** Romanian plurals: 1 produs, 2 produse, 20 de produse, 101 produse. */
+export function formatCount(count: number, one: string, many: string): string {
+  if (count === 1) return `1 ${one}`;
+  const rest = count % 100;
+  const needsDe = count !== 0 && (rest === 0 || rest >= 20);
+  return `${count} ${needsDe ? 'de ' : ''}${many}`;
 }
 
 export function formatProductPrice(value: number, currency = 'RON', measureUnit: unknown = 'PER_KG'): string {
@@ -99,12 +118,13 @@ const STATUS_LABELS: Record<string, string> = {
   PAID: 'Plătită',
   PROCESSING: 'În pregătire',
   SHIPPED: 'Expediată',
-  DELIVERED: 'Livrată',
+  // shortcut: pickup-only wording (matches admin/comenzi); branch on delivery method when address delivery ships.
+  DELIVERED: 'Ridicată',
   COMPLETED: 'Finalizată',
   CANCELLED: 'Anulată',
   REFUNDED: 'Rambursată',
   UNFULFILLED: 'Nepregătită',
-  FULFILLED: 'Livrată',
+  FULFILLED: 'Ridicată',
   OPEN: 'Deschisă',
   CLOSED: 'Închisă',
   ARCHIVED: 'Arhivată',

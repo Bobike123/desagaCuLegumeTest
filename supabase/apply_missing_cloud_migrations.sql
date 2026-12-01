@@ -1369,7 +1369,7 @@ commit;
 -- ============================================================================
 -- 20260702_05_fk_indexes_product_images.sql
 -- 1) Adds the FK indexes that are actually missing (verified against the
---    index list in 20260619_reproducible_schema.sql lines 470-516; most FKs
+--    index list in 20260619000000_reproducible_schema.sql lines 470-516; most FKs
 --    are already covered).
 -- 2) Brings the new product_images table (created directly in the dashboard)
 --    up to the same standard as the rest of the schema: RLS + policies,

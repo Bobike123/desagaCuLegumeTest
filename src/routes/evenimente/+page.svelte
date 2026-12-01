@@ -1,5 +1,8 @@
 <script lang="ts">
   import Hero from "$lib/components/Hero.svelte";
+  import Seo from '$lib/components/Seo.svelte';
+  import { phoneHref } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
   import EventCard from "$lib/components/EventCard.svelte";
 
   type EventItem = {
@@ -114,13 +117,10 @@
   $: pastCount = allEvents.filter((event) => isPastEvent(event)).length;
 </script>
 
-<svelte:head>
-  <title>Evenimente - DeSaga cu Legume</title>
-  <meta
-    name="description"
-    content="Evenimente DeSaga cu Legume: târguri, degustări, ateliere și activități locale."
-  />
-</svelte:head>
+<Seo
+  title="Evenimente - DeSaga cu Legume"
+  description="Evenimente DeSaga cu Legume: târguri, degustări, ateliere și activități locale."
+/>
 
 <!-- The intro panel used to repeat the page title in a second <h1>, so the
      page shipped two level-one headings. Title, lead and actions now live in
@@ -133,7 +133,7 @@
   height="320px"
   primaryHref="/contact"
   primaryLabel="Întreabă despre următorul eveniment"
-  secondaryHref="tel:+40729969822"
+  secondaryHref={phoneHref($siteSettings.phone)}
   secondaryLabel="Sună"
 />
 

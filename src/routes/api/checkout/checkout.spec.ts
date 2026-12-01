@@ -125,4 +125,31 @@ describe('/api/checkout POST', () => {
       order: { orderNumber: '1001', total: 35, status: 'PLACED' },
     });
   });
+
+  it('names the products that ran out of stock', async () => {
+    const rpc = vi.fn(() => ({
+      single: async () => ({ data: null, error: { message: 'Insufficient stock for one or more products.' } }),
+    }));
+    const rows = [{ product_id: 3, name: 'Ouă cofraj', stock_quantity: 1 }];
+    adminMocks.createAdminClient.mockReturnValue({
+      rpc,
+      from: () => ({ select: () => ({ in: async () => ({ data: rows, error: null }) }) }),
+    });
+
+    const res = await POST(event(validBody()));
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain('Ouă cofraj');
+  });
+
+  it('still answers 409 when the stock lookup fails', async () => {
+    const { admin } = makeAdmin({ data: null, error: { message: 'Insufficient stock for one or more products.' } });
+    adminMocks.createAdminClient.mockReturnValue(admin);
+
+    const res = await POST(event(validBody()));
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain('Stoc insuficient');
+  });
+
 });

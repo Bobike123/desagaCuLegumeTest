@@ -51,6 +51,28 @@ function checkoutErrorResponse(error: unknown) {
   return json({ error: 'Nu am putut finaliza comanda. Încearcă din nou.', requestId }, { status: 500 });
 }
 
+// place_order stays the authority on stock; this only names what ran out.
+async function shortStockResponse(
+  admin: ReturnType<typeof createAdminClient>,
+  items: Array<{ productId: string | number; quantity: number }>
+) {
+  try {
+    const { data } = await admin
+      .from('products')
+      .select('product_id, name, stock_quantity')
+      .in('product_id', items.map((item) => Number(item.productId)));
+    const names = (data ?? [])
+      .filter((row) =>
+        items.some((item) => Number(item.productId) === Number(row.product_id) && item.quantity > Number(row.stock_quantity))
+      )
+      .map((row) => row.name);
+    if (names.length === 0) return null;
+    return json({ error: `Stoc insuficient pentru: ${names.join(', ')}. Redu cantitatea din coș.` }, { status: 409 });
+  } catch {
+    return null;
+  }
+}
+
 export async function POST({ locals, request }) {
   if (locals.isAdmin) {
     return json({ error: 'Adminii nu pot face comenzi.' }, { status: 403 });
@@ -132,6 +154,10 @@ export async function POST({ locals, request }) {
       .single();
 
     if (orderResult.error) {
+      if (orderResult.error.message?.includes('Insufficient stock')) {
+        const named = await shortStockResponse(admin, items);
+        if (named) return named;
+      }
       return checkoutErrorResponse(orderResult.error);
     }
 

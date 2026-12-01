@@ -2,42 +2,51 @@
   import Hero from '$lib/components/Hero.svelte';
   import CategorySlider from '$lib/components/CategorySlider.svelte';
   import EventCard from '$lib/components/EventCard.svelte';
-  import { getAllProducts, sortProductPriority, type Product } from '$lib/stores/products';
+  import { getAllProducts, normalizeProduct, sortProductPriority, type Product } from '$lib/stores/products';
+  import HambarButton from '$lib/components/HambarButton.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { formatCount } from '$lib/format';
+  import { formatSchedule, phoneHref } from '$lib/site-settings';
+  import { siteSettings } from '$lib/stores/site-settings';
   import { getAllEvents, type Event } from '$lib/stores/events';
   import { PRODUCT_CATEGORIES, categoryMeta } from '$lib/categories';
   import { buildProductHeroSlides } from '$lib/hero-slides';
   import { onMount } from 'svelte';
 
-  let products: Product[] = [];
+  // From +page.server.ts, so the stock list is in the server-rendered HTML.
+  export let data: { products?: Parameters<typeof normalizeProduct>[0][] } = {};
+
+  let products: Product[] = (data.products ?? []).map(normalizeProduct);
   let events: Event[] = [];
-  let loadingProducts = true;
+  let loadingProducts = products.length === 0;
   let loadingEvents = true;
   let sortedProducts: Product[] = [];
 
   const heroTitle = 'Legume locale, proaspete, în\u00A0Cluj\u2011Napoca';
   const heroImage = '/images/home/hero-produse-locale.jpg';
 
-  const contact = {
-    phone: '+40 729 969 822',
-    phoneHref: 'tel:+40729969822',
-    address: 'Str. Constantin Brâncuși nr. 153, Cluj\u2011Napoca',
-    shortAddress: 'Brâncuși 153',
-    schedule: 'L–V: 9:00–18:00',
+  const address = 'Str. Constantin Brâncuși nr. 153, Cluj\u2011Napoca';
+
+  $: contact = {
+    phone: $siteSettings.phone,
+    phoneHref: phoneHref($siteSettings.phone),
+    address,
+    schedule: formatSchedule($siteSettings.hours),
   };
 
   // The house photograph leads so the largest paint is a local file already on
   // disk, then the hero rolls into whatever is actually in stock today. It
   // carries a label like every other slide so the caption plate does not pop
-  // into existence on the second photo. Declared after `contact` - it reads it.
-  const heroLeadSlide = {
+  // into existence on the second photo.
+  $: heroLeadSlide = {
     url: heroImage,
     label: 'Rulota DeSaga',
-    meta: `${contact.shortAddress} · ${contact.schedule}`,
+    meta: `Brâncuși 153 · ${contact.schedule}`,
     href: '/contact',
     alt: 'Legume proaspete la standul DeSaga cu Legume din Cluj-Napoca',
   };
 
-  const heroFacts = [
+  $: heroFacts = [
     { href: '/contact', icon: 'bi-geo-alt-fill', label: contact.address },
     { href: '/contact', icon: 'bi-clock-fill', label: contact.schedule },
     { href: contact.phoneHref, icon: 'bi-telephone-fill', label: contact.phone },
@@ -46,15 +55,15 @@
   const orderSteps = [
     {
       title: 'Alegi produsele',
-      text: 'Vezi produsele disponibile și adaugă în coș ce vrei să ridici sau să comanzi.',
+      text: 'Vezi produsele disponibile și adaugă în coș ce vrei să comanzi.',
     },
     {
       title: 'Confirmi comanda',
       text: 'Trimiți comanda, iar disponibilitatea se confirmă în funcție de stocul real.',
     },
     {
-      title: 'Ridici sau primești livrarea',
-      text: 'Ridicare de la rulota DeSaga sau livrare în Cluj\u2011Napoca, confirmată telefonic.',
+      title: 'Ridici de la rulotă',
+      text: 'Ridici comanda de la rulota DeSaga și plătești numerar, la preluare.',
     },
   ];
 
@@ -62,17 +71,17 @@
     {
       icon: 'bi-arrow-repeat',
       title: 'Stoc actualizat după recoltă',
-      text: 'Disponibilitatea se schimbă natural. Produsele afișate vin din catalogul aplicației.',
+      text: 'Disponibilitatea se schimbă natural, în funcție de sezon și recoltă.',
     },
     {
       icon: 'bi-bag-check',
-      title: 'Coș conectat la produsele reale',
-      text: 'Adaugi produse direct din lista încărcată prin API, fără liste statice separate.',
+      title: 'Comandă pregătită din timp',
+      text: 'Pui produsele în coș, iar noi le pregătim pentru ridicare.',
     },
     {
       icon: 'bi-telephone',
       title: 'Confirmare rapidă',
-      text: 'Pentru stoc, ridicare și livrare, ai numărul de telefon vizibil în primul ecran.',
+      text: 'Pentru stoc și ridicare ne poți suna direct.',
     },
   ];
 
@@ -81,10 +90,9 @@
 
     void (async () => {
       try {
-        loadingProducts = true;
         const loadedProducts = await getAllProducts();
 
-        if (mounted) {
+        if (mounted && (loadedProducts.length > 0 || products.length === 0)) {
           products = loadedProducts;
         }
       } finally {
@@ -134,13 +142,10 @@
   $: upcoming = events.slice(0, 3);
 </script>
 
-<svelte:head>
-  <title>Acasă - DeSaga cu Legume</title>
-  <meta
-    name="description"
-    content="Legume locale, produse de sezon și produse la borcan în Cluj-Napoca. Vezi stocul de azi sau comandă telefonic de la DeSaga cu Legume."
-  />
-</svelte:head>
+<Seo
+  title="DeSaga cu Legume - legume locale și produse la borcan în Cluj-Napoca"
+  description="Legume locale, produse de sezon și produse la borcan în Cluj-Napoca. Vezi stocul de azi sau comandă telefonic de la DeSaga cu Legume."
+/>
 
 <Hero
   eyebrow="DeSaga cu Legume"
@@ -166,7 +171,7 @@
           {#if loadingProducts}
             Se încarcă produsele…
           {:else if availableCount > 0}
-            {availableCount} produse disponibile azi - disponibilitatea variază după recoltă.
+            {formatCount(availableCount, 'produs disponibil', 'produse disponibile')} azi - disponibilitatea variază după recoltă.
           {:else}
             Stocul se confirmă telefonic la <a href={contact.phoneHref}>{contact.phone}</a>.
           {/if}
@@ -256,7 +261,7 @@
   <div class="container">
     <div class="split">
       <div class="split-main">
-        <h2 class="sec-title rule-mark">Ridicare și livrare</h2>
+        <h2 class="sec-title rule-mark">Ridicare de la rulotă</h2>
 
         <dl class="facts">
           <div class="fact">
@@ -268,8 +273,8 @@
             <dd>{contact.schedule}</dd>
           </div>
           <div class="fact">
-            <dt>Livrare în Cluj&#8209;Napoca</dt>
-            <dd>Costul și intervalul se confirmă telefonic în funcție de comandă.</dd>
+            <dt>Plată</dt>
+            <dd>Numerar, la ridicare.</dd>
           </div>
         </dl>
 
@@ -280,6 +285,7 @@
           <a href="/contact" class="btn btn-outline-accent">
             <i class="bi bi-map" aria-hidden="true"></i> Hartă și contact
           </a>
+          <HambarButton />
         </div>
       </div>
 

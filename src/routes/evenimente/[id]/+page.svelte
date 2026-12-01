@@ -1,12 +1,16 @@
 <script lang="ts">
-  import { page } from "$app/stores";
   import { onMount } from "svelte";
-  import { getAllEvents, getEventById, type Event } from "$lib/stores/events";
+  import Seo from "$lib/components/Seo.svelte";
+  import { getAllEvents, normalizeEvent, type Event } from "$lib/stores/events";
 
-  let currentEvent: Event | null = null;
-  let relatedEvents: Event[] = [];
-  let loading = true;
+  export let data: { event: unknown };
 
+  let allEvents: Event[] = [];
+
+  $: currentEvent = normalizeEvent(data.event);
+  $: relatedEvents = allEvents.filter((x) => x.id !== currentEvent.id).slice(0, 3);
+
+  // Fixed time zone: the server renders this too and runs in UTC.
   const formatDate = (d: string | Date): string =>
     new Date(d).toLocaleDateString("ro-RO", {
       year: "numeric",
@@ -14,37 +18,22 @@
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Europe/Bucharest",
     });
 
   onMount(async () => {
-    loading = true;
-
-    try {
-      const id = $page.params.id;
-      if (!id) throw new Error("Missing event id");
-
-      currentEvent = await getEventById(id);
-
-      const list: Event[] = await getAllEvents();
-      relatedEvents = list
-        .filter((x: Event) => String(x.id) !== String(currentEvent?.id))
-        .slice(0, 3);
-    } catch {
-      currentEvent = null;
-      relatedEvents = [];
-    } finally {
-      loading = false;
-    }
+    allEvents = await getAllEvents();
   });
 </script>
 
-<svelte:head>
-  <title>{currentEvent?.title || "Eveniment"} - DeSaga cu Legume</title>
-</svelte:head>
+<Seo
+  title={`${currentEvent.title} - DeSaga cu Legume`}
+  description={currentEvent.description || `${currentEvent.title}, un eveniment DeSaga cu Legume.`}
+  image={currentEvent.image_url ?? undefined}
+/>
 
 <div class="container py-5">
-  {#if currentEvent}
-    <nav aria-label="breadcrumb" class="mb-4">
+  <nav aria-label="breadcrumb" class="mb-4">
       <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="/">Acasă</a></li>
         <li class="breadcrumb-item"><a href="/evenimente">Evenimente</a></li>
@@ -113,18 +102,6 @@
         {/if}
       </div>
     </article>
-  {:else}
-    <div class="alert alert-danger" role="alert">
-      <h4 class="alert-heading">
-        <i class="bi bi-exclamation-triangle"></i> Eveniment negăsit
-      </h4>
-
-      <p>
-        Evenimentul nu există.
-        <a href="/evenimente">Înapoi la evenimente</a>
-      </p>
-    </div>
-  {/if}
 </div>
 
 <style>

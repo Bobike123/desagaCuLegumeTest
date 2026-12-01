@@ -2,19 +2,24 @@
   import Hero from '$lib/components/Hero.svelte';
   import ProductCard from '$lib/components/ProductCard.svelte';
   import { onMount } from 'svelte';
-  import { getAllProducts, sortProductPriority, type Product } from '$lib/stores/products';
+  import { page } from '$app/stores';
+  import { getAllProducts, normalizeProduct, sortProductPriority, type Product } from '$lib/stores/products';
+  import { siteSettings } from '$lib/stores/site-settings';
+  import Seo from '$lib/components/Seo.svelte';
+  import { phoneHref as toTelHref } from '$lib/site-settings';
+  import { formatCount } from '$lib/format';
 
-  let products: Product[] = [];
+  let products: Product[] = ($page.data?.products ?? []).map(normalizeProduct);
   let filteredProducts: Product[] = [];
-  let loading = true;
+  let loading = products.length === 0;
   let q = '';
 
-  const phoneHref = 'tel:+40729969822';
-  const phoneLabel = '+40 729 969 822';
+  $: phoneHref = toTelHref($siteSettings.phone);
+  $: phoneLabel = $siteSettings.phone;
 
   onMount(async () => {
-    loading = true;
-    products = await getAllProducts();
+    const fresh = await getAllProducts();
+    if (fresh.length > 0) products = fresh;
     loading = false;
   });
 
@@ -46,9 +51,10 @@
   });
 </script>
 
-<svelte:head>
-  <title>Produse - DeSaga cu Legume</title>
-</svelte:head>
+<Seo
+  title="Legume, fructe și produse la borcan în stoc - DeSaga cu Legume"
+  description="Vezi ce este în stoc azi la DeSaga cu Legume: legume și fructe de sezon, ouă și produse la borcan, cu ridicare de la rulota din Cluj-Napoca."
+/>
 
 <!-- The page title and its actions live in the hero. The old layout repeated
      the title in a bordered panel directly underneath, so the page opened with
@@ -86,7 +92,7 @@
       </div>
 
       <p class="stock-line">
-        {totalAvailable} din {totalProducts} produse sunt în stoc azi. Pentru stocul exact de la rulotă, sună la
+        {totalAvailable} din {formatCount(totalProducts, 'produs', 'produse')} sunt în stoc azi. Pentru stocul exact de la rulotă, sună la
         <a href={phoneHref}>{phoneLabel}</a>.
       </p>
     </div>
@@ -114,7 +120,7 @@
       </div>
     {:else}
       <div class="results-head">
-        <p class="results-count"><strong>{filteredProducts.length}</strong> produse disponibile</p>
+        <p class="results-count"><strong>{formatCount(filteredProducts.length, 'produs disponibil', 'produse disponibile')}</strong></p>
         <p class="results-note">Afișăm doar produse disponibile în stoc.</p>
       </div>
 

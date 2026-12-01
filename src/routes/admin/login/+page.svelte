@@ -14,7 +14,7 @@
 
     try {
       await auth.login({ identity, password, requireAdmin: true });
-      await goto('/admin/dashboard');
+      await goto('/admin/comenzi');
     } catch (err) {
       error = err instanceof Error ? err.message : 'Autentificarea a eșuat.';
     } finally {

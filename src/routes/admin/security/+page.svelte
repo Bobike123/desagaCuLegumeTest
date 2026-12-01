@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatMoney } from '$lib/format';
   import { onMount } from 'svelte';
 
   type SecuritySeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -869,7 +870,7 @@
               {#each selectedUser.orders as order (order.id)}
                 <p class="detailLine">
                   <strong>#{order.orderNumber}</strong>
-                  {order.total.toFixed(2)} {order.currency} · {order.status}
+                  {formatMoney(order.total, order.currency)} · {order.status}
                 </p>
               {:else}
                 <p class="empty">Nu există comenzi.</p>
@@ -1075,7 +1076,7 @@
 
   .securityTabs {
     position: sticky;
-    top: 0;
+    top: 0; /* phone: below the 52px admin top bar, see media query */
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
@@ -1641,6 +1642,12 @@
     .groupUsers,
     .userToolbar {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 991.98px) {
+    .securityTabs {
+      top: 52px;
     }
   }
 </style>

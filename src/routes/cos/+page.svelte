@@ -1,10 +1,16 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { browser } from '$app/environment';
+  import { siteSettings } from '$lib/stores/site-settings';
+  import { stockProblem } from '$lib/cart-limits';
+  import { formatSchedule, phoneHref } from '$lib/site-settings';
+  import { productsStore } from '$lib/stores/products';
   import { DEFAULT_CATEGORY_SLUG } from '$lib/categories';
-  import { computeCartSummary, DEFAULT_SHIPPING_RULES, type ShippingRules } from '$lib/cart-summary';
-  import { apiFetch } from '$lib/api-client';
-  import { formatMoney } from '$lib/format';
+  import { computeCartSummary } from '$lib/cart-summary';
+  import HambarButton from '$lib/components/HambarButton.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { formatCount, formatMoney } from '$lib/format';
   import { auth } from '$lib/stores/auth';
   import { cart } from '$lib/stores/cart';
   import CartItemsList from '$lib/components/cart/CartItemsList.svelte';
@@ -36,8 +42,7 @@
     in_stock?: boolean | null;
   };
 
-  const SUPPORT_PHONE = '+40 729 969 822';
-  const SUPPORT_PHONE_HREF = 'tel:+40729969822';
+  $: settings = $siteSettings;
 
   let checkoutError = '';
   let checkoutSuccess = '';
@@ -191,6 +196,11 @@
       return;
     }
 
+    if (hasStockProblem) {
+      checkoutError = 'Unele produse depășesc stocul disponibil. Ajustează cantitățile din coș.';
+      return;
+    }
+
     checkoutSubmitting = true;
 
     try {
@@ -216,32 +226,33 @@
       await loadOrders();
     } catch (err) {
       checkoutError = err instanceof Error ? err.message : 'Checkout-ul a eșuat.';
+      void refreshCartStock();
     } finally {
       checkoutSubmitting = false;
     }
   }
 
-  let shippingRules: ShippingRules = { ...DEFAULT_SHIPPING_RULES };
-
-  async function loadShippingRules() {
-    try {
-      const data = await apiFetch<{ shipping?: Partial<ShippingRules> }>('/api/config');
-      shippingRules = {
-        freeDeliveryThreshold: Number(data?.shipping?.freeDeliveryThreshold ?? DEFAULT_SHIPPING_RULES.freeDeliveryThreshold),
-        deliveryFee: Number(data?.shipping?.deliveryFee ?? DEFAULT_SHIPPING_RULES.deliveryFee),
-      };
-    } catch {
-      shippingRules = { ...DEFAULT_SHIPPING_RULES };
-    }
+  // shortcut: one page of 100 products; page through it if the catalogue grows.
+  async function refreshCartStock() {
+    if ($cart.items.length === 0) return;
+    const products = await productsStore.loadAll(null, { force: true });
+    // An empty list means the load failed; don't mark the whole cart sold out.
+    if (products.length > 0) cart.refreshStock(products);
   }
 
-  $: ({ itemCount, subtotal, shippingFee, remainingForFreeDelivery, total } = computeCartSummary(
-    $cart.items,
-    checkoutForm.deliveryMethod,
-    shippingRules
-  ));
+  // The layout hydrates the cart and a signed-in cart may be replaced from the
+  // server, so re-check whenever the set of products changes.
+  let checkedStockFor: string | null = null;
+  $: unknownStock = $cart.items.filter((item) => item.stock_quantity === undefined).map((item) => item.productId).join();
+  $: if (browser && $cart.items.length > 0 && (checkedStockFor === null || (unknownStock && unknownStock !== checkedStockFor))) {
+    checkedStockFor = unknownStock;
+    void refreshCartStock();
+  }
+
+  $: ({ itemCount, total } = computeCartSummary($cart.items));
   $: hasItems = $cart.items.length > 0;
-  $: checkoutDisabled = !hasItems || checkoutSubmitting || syncingCart || $auth.loading || $auth.isAdmin;
+  $: hasStockProblem = $cart.items.some((item) => stockProblem(item, false) !== '');
+  $: checkoutDisabled = !hasItems || hasStockProblem || checkoutSubmitting || syncingCart || $auth.loading || $auth.isAdmin;
 
   $: if ($auth.user) {
     checkoutForm.fullName = checkoutForm.fullName || $auth.user.fullName || '';
@@ -259,7 +270,6 @@
   }
 
   onMount(() => {
-    void loadShippingRules();
     if ($auth.isAuthenticated && !$auth.isAdmin) {
       loadedDataForUserId = String($auth.user?.id ?? '');
       void loadOrders();
@@ -267,9 +277,10 @@
   });
 </script>
 
-<svelte:head>
-  <title>Coș - DeSaga cu Legume</title>
-</svelte:head>
+<Seo
+  title="Coșul tău - DeSaga cu Legume"
+  description="Verifică produsele din coș și trimite comanda cu ridicare de la rulota DeSaga din Cluj-Napoca, cu plata în numerar."
+/>
 
 <section class="cart-page py-4 pb-5">
   <div class="container">
@@ -278,11 +289,11 @@
         <p class="eyebrow m-0">Comandă DeSaga</p>
         <h1 class="h3 fw-bold m-0"><i class="bi bi-cart3"></i> Coșul tău</h1>
         <div class="muted mt-1">
-          Verificăm stocul la finalizare. Pentru întrebări rapide: <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a>.
+          Verificăm stocul la finalizare. Pentru întrebări rapide: <a href={phoneHref(settings.phone)}>{settings.phone}</a>.
         </div>
       </div>
       <div class="head-actions">
-        <div class="head-pill"><strong>{itemCount}</strong><span>produse</span></div>
+        <div class="head-pill"><strong>{itemCount}</strong><span>{itemCount === 1 ? 'produs' : 'produse'}</span></div>
         <div class="head-pill"><strong>{formatMoney(total)}</strong><span>estimat</span></div>
         <a href="/produse" class="btn btn-outline-accent">
           <i class="bi bi-arrow-left"></i> Continuă cumpărăturile
@@ -318,7 +329,7 @@
             <div>
               <h2 class="h5 fw-bold m-0"><i class="bi bi-basket"></i> Produse selectate</h2>
               {#if hasItems}
-                <div class="muted small mt-1">{itemCount} produse în coș</div>
+                <div class="muted small mt-1">{formatCount(itemCount, 'produs', 'produse')} în coș</div>
               {/if}
             </div>
             {#if syncingCart}
@@ -338,12 +349,12 @@
                 </div>
                 <div class="empty-actions">
                   <a href="/produse" class="btn btn-accent"><i class="bi bi-box"></i> Vezi produsele</a>
-                  <a href={SUPPORT_PHONE_HREF} class="btn btn-outline-accent"><i class="bi bi-telephone"></i> Sună acum</a>
+                  <a href={phoneHref(settings.phone)} class="btn btn-outline-accent"><i class="bi bi-telephone"></i> Sună acum</a>
                 </div>
               </div>
             </div>
           {:else}
-            <CartItemsList items={$cart.items} onQuantityChange={setQty} onRemove={remove} />
+            <CartItemsList items={$cart.items} onQuantityChange={setQty} onRemove={remove} showStockQuantity={settings.showStockQuantity} />
           {/if}
         </div>
 
@@ -356,7 +367,7 @@
               {orders}
               ready={$auth.isAuthenticated && !$auth.isAdmin && !loadingOrders}
               ordersReady={true}
-              title="Mesaje cu adminul"
+              title="Mesaje cu DeSaga"
               subtitle="Alege o comandă sau începe un mesaj general. Răspunsurile apar în același fir."
             />
           </div>
@@ -368,14 +379,14 @@
           <div class="panel-head">
             <div>
               <h2 class="h5 fw-bold m-0"><i class="bi bi-receipt"></i> Sumar comandă</h2>
-              <div class="muted small mt-1">Prețurile sunt recalculate pe server la finalizare.</div>
+              <div class="muted small mt-1">Prețul final se confirmă la trimiterea comenzii.</div>
             </div>
           </div>
 
-          <div class="summary-row"><span>Subtotal</span><strong>{formatMoney(subtotal)}</strong></div>
+          <div class="summary-row"><span>Subtotal</span><strong>{formatMoney(total)}</strong></div>
           <div class="summary-row">
-            <span>Ridicare</span>
-            <strong>{formatMoney(shippingFee)}</strong>
+            <span>Ridicare de la rulotă</span>
+            <strong>Gratuită</strong>
           </div>
           <div class="summary-row summary-row--total"><span>Total estimat</span><strong>{formatMoney(total)}</strong></div>
 
@@ -396,19 +407,21 @@
                 <input class="form-control" type="email" autocomplete="email" bind:value={checkoutForm.email} />
               </label>
               <div class="pickup-box">
-                <strong>Ridicare:</strong> Str. Constantin Brâncuși nr. 153, Cluj-Napoca. Program L–V, 9:00–18:00.
+                <strong>Ridicare:</strong> Str. Constantin Brâncuși nr. 153, Cluj-Napoca. Program: {formatSchedule(settings.hours)}.
                 <br />
                 <strong>Plată:</strong> numerar, la ridicare. Nu se plătește online sau cu cardul.
               </div>
 
+              <HambarButton />
+
               <label>
                 <span>Observații</span>
-                <textarea class="form-control" rows="3" bind:value={checkoutForm.customerMessage} placeholder="Interval preferat, produse alternative, mesaj pentru admin"></textarea>
+                <textarea class="form-control" rows="3" bind:value={checkoutForm.customerMessage} placeholder="Interval preferat, produse alternative, mesaj pentru noi"></textarea>
               </label>
 
               {#if !$auth.isAuthenticated}
                 <div class="checkout-note">
-                  Poți finaliza fără cont. Comanda nu va fi legată de un utilizator și va fi prelucrată normal.
+                  Poți comanda și fără cont. Comanda nu va apărea într-un istoric.
                 </div>
               {/if}
 
@@ -420,8 +433,8 @@
                 {/if}
               </button>
 
-              <a class="phone-fallback" href={SUPPORT_PHONE_HREF}>
-                <i class="bi bi-telephone"></i> Comandă telefonic: {SUPPORT_PHONE}
+              <a class="phone-fallback" href={phoneHref(settings.phone)}>
+                <i class="bi bi-telephone"></i> Comandă telefonic: {settings.phone}
               </a>
             </form>
           {:else}

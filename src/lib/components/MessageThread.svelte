@@ -458,7 +458,7 @@
   $: readOnlyCurrent = isConversationReadOnly(current);
 
   $: resolvedTitle = title || (mode === 'admin' ? 'Mesaje clienți' : 'Mesaje și suport');
-  $: resolvedSubtitle = subtitle || (mode === 'admin' ? 'Conversații dintre utilizatori și administratori.' : 'Scrie adminului despre comenzi, stoc sau livrare.');
+  $: resolvedSubtitle = subtitle || (mode === 'admin' ? 'Conversații dintre utilizatori și administratori.' : 'Scrie-ne despre comenzi, stoc sau ridicare.');
 
   $: if (browser && expanded && ready && !hasLoaded && !loading) {
     void loadList();
@@ -856,7 +856,7 @@
                   <div class="empty-thread">
                     <i class="bi bi-chat-left"></i>
                     <strong>Nu sunt mesaje încă.</strong>
-                    <span>Scrie mai jos și adminul îți răspunde aici.</span>
+                    <span>Scrie mai jos. Răspunsurile apar aici.</span>
                   </div>
                 {:else}
                   <MessageBubbleList messages={current.messages} {mode} />

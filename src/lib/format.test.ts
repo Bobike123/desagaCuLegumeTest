@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, statusLabel } from './format';
+import { formatCount, formatDate, formatMoney, statusLabel } from './format';
 
 describe('formatMoney', () => {
-  it('formats integer value with default RON currency', () => {
-    expect(formatMoney(10)).toBe('10.00 RON');
+  it('formats integer value with the default currency', () => {
+    expect(formatMoney(10)).toBe('10,00 lei');
   });
 
   it('formats decimal value', () => {
-    expect(formatMoney(9.5)).toBe('9.50 RON');
+    expect(formatMoney(9.5)).toBe('9,50 lei');
   });
 
   it('accepts explicit currency', () => {
-    expect(formatMoney(5, 'EUR')).toBe('5.00 EUR');
+    expect(formatMoney(5, 'EUR')).toBe('5,00 EUR');
   });
 
-  it('falls back to RON when currency is empty string', () => {
-    expect(formatMoney(1, '')).toBe('1.00 RON');
+  it('falls back to lei when currency is empty string', () => {
+    expect(formatMoney(1, '')).toBe('1,00 lei');
   });
 
   it('coerces null-ish to 0', () => {
-    expect(formatMoney(0)).toBe('0.00 RON');
+    expect(formatMoney(0)).toBe('0,00 lei');
   });
 
   it('handles NaN-ish via ?? coercion', () => {
     // undefined would be NaN via Number(undefined); ?? 0 guards it
-    expect(formatMoney(undefined as unknown as number)).toBe('0.00 RON');
+    expect(formatMoney(undefined as unknown as number)).toBe('0,00 lei');
   });
 });
 
@@ -65,12 +65,12 @@ describe('statusLabel', () => {
     ['PAID', 'Plătită'],
     ['PROCESSING', 'În pregătire'],
     ['SHIPPED', 'Expediată'],
-    ['DELIVERED', 'Livrată'],
+    ['DELIVERED', 'Ridicată'],
     ['COMPLETED', 'Finalizată'],
     ['CANCELLED', 'Anulată'],
     ['REFUNDED', 'Rambursată'],
     ['UNFULFILLED', 'Nepregătită'],
-    ['FULFILLED', 'Livrată'],
+    ['FULFILLED', 'Ridicată'],
     ['OPEN', 'Deschisă'],
     ['CLOSED', 'Închisă'],
     ['ARCHIVED', 'Arhivată'],
@@ -98,5 +98,20 @@ describe('statusLabel', () => {
   it('handles null and undefined', () => {
     expect(statusLabel(null)).toBe('');
     expect(statusLabel(undefined)).toBe('');
+  });
+});
+
+describe('formatCount', () => {
+  it.each([
+    [0, '0 produse'],
+    [1, '1 produs'],
+    [2, '2 produse'],
+    [19, '19 produse'],
+    [20, '20 de produse'],
+    [100, '100 de produse'],
+    [101, '101 produse'],
+    [120, '120 de produse'],
+  ])('%i', (count, expected) => {
+    expect(formatCount(count, 'produs', 'produse')).toBe(expected);
   });
 });

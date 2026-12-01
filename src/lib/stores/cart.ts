@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
 import { DEFAULT_CATEGORY_SLUG } from '$lib/categories';
-import { MAX_CART_QUANTITY } from '$lib/cart-limits';
+import { cartLimit } from '$lib/cart-limits';
 import { normalizeProductMeasureUnit, normalizeProductPromotionLabel, type ProductMeasureUnit, type ProductPromotionLabel } from '$lib/format';
 import { derived, writable } from 'svelte/store';
 import type { Product, ProductImage } from '$lib/stores/products';
@@ -10,6 +10,7 @@ const STORAGE_KEY = 'desaga-cart-v1';
 
 export interface CartLine {
   productId: string;
+  slug?: string;
   name: string;
   price: number;
   quantity: number;
@@ -19,6 +20,7 @@ export interface CartLine {
   measure_unit: ProductMeasureUnit;
   promotion_label: ProductPromotionLabel;
   in_stock: boolean;
+  stock_quantity?: number;
 }
 
 type CartState = {
@@ -40,6 +42,8 @@ function normalizeCartLine(raw: any): CartLine {
     measure_unit: normalizeProductMeasureUnit(raw?.measure_unit),
     promotion_label: normalizeProductPromotionLabel(raw?.promotion_label),
     in_stock: Boolean(raw?.in_stock ?? true),
+    slug: raw?.slug ? String(raw.slug) : undefined,
+    stock_quantity: raw?.stock_quantity == null ? undefined : Number(raw.stock_quantity),
   };
 }
 
@@ -89,7 +93,9 @@ function createCartStore() {
                   measure_unit: normalizeProductMeasureUnit(product.measure_unit),
                   promotion_label: normalizeProductPromotionLabel(product.promotion_label),
                   in_stock: Boolean(product.in_stock),
-                  quantity: Math.min(MAX_CART_QUANTITY, item.quantity + quantity),
+                  stock_quantity: product.stock_quantity,
+                  slug: product.slug,
+                  quantity: Math.min(cartLimit(product.stock_quantity), item.quantity + quantity),
                 }
               : item
           );
@@ -100,13 +106,15 @@ function createCartStore() {
               productId: String(product.id),
               name: product.name,
               price: Number(product.price ?? 0),
-              quantity: Math.min(MAX_CART_QUANTITY, Math.max(1, Math.floor(quantity))),
+              quantity: Math.min(cartLimit(product.stock_quantity), Math.max(1, Math.floor(quantity))),
               image_url: images[0]?.url ?? product.image_url ?? '',
               images,
               category: product.category ?? DEFAULT_CATEGORY_SLUG,
               measure_unit: normalizeProductMeasureUnit(product.measure_unit),
               promotion_label: normalizeProductPromotionLabel(product.promotion_label),
               in_stock: Boolean(product.in_stock),
+              stock_quantity: product.stock_quantity,
+              slug: product.slug,
             },
           ];
         }
@@ -118,16 +126,33 @@ function createCartStore() {
 
     setQuantity(productId: string, quantity: number) {
       update((state) => {
-        const nextQty = Math.max(0, Math.min(MAX_CART_QUANTITY, Math.floor(quantity)));
+        const nextQty = Math.max(0, Math.floor(quantity) || 0);
         const items =
           nextQty === 0
             ? state.items.filter((item) => item.productId !== productId)
             : state.items.map((item) =>
-                item.productId === productId ? { ...item, quantity: nextQty } : item
+                item.productId === productId
+                  ? { ...item, quantity: Math.min(cartLimit(item.stock_quantity), nextQty) }
+                  : item
               );
 
         persist(items);
         return { ...state, items, hydrated: true };
+      });
+    },
+
+    /** Applies the current catalogue stock; quantities stay so the shopper sees what to fix. */
+    refreshStock(products: Product[]) {
+      const byId = new Map(products.map((product) => [String(product.id), product]));
+      update((state) => {
+        const items = state.items.map((item) => {
+          const product = byId.get(item.productId);
+          return product
+            ? { ...item, slug: product.slug, in_stock: Boolean(product.in_stock), stock_quantity: product.stock_quantity }
+            : { ...item, in_stock: false, stock_quantity: 0 };
+        });
+        persist(items);
+        return { ...state, items };
       });
     },
 

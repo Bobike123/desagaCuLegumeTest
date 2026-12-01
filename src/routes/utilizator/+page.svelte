@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
   import MessageThread from '$lib/components/MessageThread.svelte';
-  import { formatMoney, formatDate, statusLabel } from '$lib/format';
+  import { formatCount, formatMoney, formatDate, statusLabel } from '$lib/format';
   import { auth } from '$lib/stores/auth';
   import { cart } from '$lib/stores/cart';
 
@@ -332,7 +332,7 @@
                             <div class="summary-row"><span>Comandă</span><strong>#{selectedOrderDetails.orderNumber}</strong></div>
                             <div class="summary-row"><span>Data comenzii</span><strong>{formatDate(selectedOrderDetails.createdAt)}</strong></div>
                             <div class="summary-row"><span>Plată</span><strong>{statusLabel(selectedOrderDetails.paymentStatus)}</strong></div>
-                            <div class="summary-row"><span>Livrare</span><strong>{statusLabel(selectedOrderDetails.fulfillmentStatus)}</strong></div>
+                            <div class="summary-row"><span>Predare</span><strong>{statusLabel(selectedOrderDetails.fulfillmentStatus)}</strong></div>
                             <div class="summary-row"><span>Metodă</span><strong>{selectedOrderDetails.deliveryMethod === 'delivery' ? 'Livrare' : 'Ridicare'}</strong></div>
                             <div class="summary-row"><span>Total</span><strong>{formatMoney(selectedOrderDetails.total, selectedOrderDetails.currency)}</strong></div>
                           </div>
@@ -340,7 +340,7 @@
                           <div class="order-items-panel">
                             <div class="items-head">
                               <h3>Produse comandate</h3>
-                              <p>{selectedOrderDetails.items?.length ?? 0} produse</p>
+                              <p>{formatCount(selectedOrderDetails.items?.length ?? 0, 'produs', 'produse')}</p>
                             </div>
 
                             {#if selectedOrderDetails.items?.length}
@@ -379,7 +379,7 @@
             ready={!loading && !$auth.loading}
             ordersReady={true}
             title="Conversații"
-            subtitle="Mesajele tale către admin și răspunsurile primite."
+            subtitle="Mesajele tale către DeSaga și răspunsurile primite."
           />
         </div>
 

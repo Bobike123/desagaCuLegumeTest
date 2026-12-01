@@ -28,20 +28,18 @@
     --accent: #274f2a;
     --green: #8bd450;
     margin-left: 240px;
-    min-height: 100vh;
+    min-height: 100dvh;
     padding: clamp(18px, 3vw, 34px);
-    background:
-      radial-gradient(900px 420px at 8% -5%, rgba(139, 212, 80, 0.22), transparent 60%),
-      var(--bg);
+    background: var(--bg);
     color: var(--ink);
   }
 
   /* Page title */
   :global(.admin-page h1) {
     margin: 0;
-    font-size: clamp(2.2rem, 7vw, 4.6rem);
-    line-height: 0.94;
-    letter-spacing: -0.07em;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
     font-weight: 700;
     color: var(--ink);
   }
@@ -127,7 +125,6 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: rgba(255, 253, 247, 0.92);
-    box-shadow: 0 20px 56px rgba(35, 51, 30, 0.09);
     padding: 36px 20px;
     display: flex;
     align-items: center;
@@ -142,7 +139,6 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: rgba(255, 253, 247, 0.92);
-    box-shadow: 0 20px 56px rgba(35, 51, 30, 0.09);
     padding: 36px 20px;
     display: grid;
     place-items: center;
@@ -186,7 +182,6 @@
     background: rgba(255, 253, 247, 0.9);
     color: var(--ink);
     font-weight: 600;
-    box-shadow: 0 12px 30px rgba(35, 51, 30, 0.07);
   }
 
   /* Form editor: main content + sidebar */
@@ -207,7 +202,6 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: rgba(255, 253, 247, 0.92);
-    box-shadow: 0 20px 56px rgba(35, 51, 30, 0.09);
     padding: 18px;
   }
 
@@ -317,7 +311,7 @@
   @media (max-width: 991.98px) {
     :global(.admin-page) {
       margin-left: 0;
-      padding: 88px 16px 24px;
+      padding: 68px 16px 88px; /* clear the top bar and bottom tabs */
     }
   }
 

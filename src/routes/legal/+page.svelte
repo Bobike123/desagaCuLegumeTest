@@ -1,14 +1,12 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { legalDocuments } from '$lib/legalDocuments';
 </script>
 
-<svelte:head>
-  <title>Legal și conformitate - DeSaga cu Legume</title>
-  <meta
-    name="description"
-    content="Pachetul legal DeSaga cu Legume: confidențialitate, cookie-uri, termeni, livrare, retururi, companie și calitate produse."
-  />
-</svelte:head>
+<Seo
+  title="Legal și conformitate - DeSaga cu Legume"
+  description="Pachetul legal DeSaga cu Legume: confidențialitate, cookie-uri, termeni, livrare, retururi, companie și calitate produse."
+/>
 
 <section class="legal-index-page">
   <div class="container">

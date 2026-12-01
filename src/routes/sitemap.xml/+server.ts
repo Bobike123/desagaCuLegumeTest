@@ -1,4 +1,5 @@
 import { PUBLIC_SITEMAP_PATHS, absoluteUrl } from '$lib/seo/site';
+import { productHref } from '$lib/stores/products';
 
 function xmlEscape(value: string) {
   return value
@@ -9,9 +10,29 @@ function xmlEscape(value: string) {
     .replace(/'/g, '&apos;');
 }
 
-export function GET() {
+// A failed read still leaves the fixed pages in the sitemap.
+async function items(fetcher: typeof fetch, url: string) {
+  try {
+    const res = await fetcher(url);
+    return res.ok ? ((await res.json()).items ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function GET({ fetch }: { fetch: typeof globalThis.fetch }) {
+  // shortcut: first 100 products and events, paginate once either list outgrows that.
+  const [products, events] = await Promise.all([
+    items(fetch, '/api/products?limit=100'),
+    items(fetch, '/api/evenimente?limit=100'),
+  ]);
+  const paths = [
+    ...PUBLIC_SITEMAP_PATHS,
+    ...products.map(productHref),
+    ...events.map((event: { id: string | number }) => `/evenimente/${event.id}`),
+  ];
   const lastmod = new Date().toISOString().slice(0, 10);
-  const urls = PUBLIC_SITEMAP_PATHS.map(
+  const urls = paths.map(
     (path) => `  <url>
     <loc>${xmlEscape(absoluteUrl(path))}</loc>
     <lastmod>${lastmod}</lastmod>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   type CookiePreferences = {
     necessary: true;
@@ -12,6 +12,7 @@
 
   let visible = false;
   let manageOpen = false;
+  let banner: HTMLElement;
   let analytics = false;
   let marketing = false;
   function savePreferences(preferences: CookiePreferences) {
@@ -48,7 +49,17 @@
     });
   }
 
+  // The footer button: consent has to be as easy to withdraw as to give.
+  async function reopen() {
+    visible = true;
+    manageOpen = true;
+    await tick();
+    banner.focus();
+  }
+
   onMount(() => {
+    window.addEventListener('desaga:cookie-settings', reopen);
+
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (!stored) {
@@ -61,11 +72,13 @@
     } catch {
       visible = true;
     }
+
+    return () => window.removeEventListener('desaga:cookie-settings', reopen);
   });
 </script>
 
 {#if visible}
-  <section class="cookie-banner" aria-label="Consimțământ cookie">
+  <section class="cookie-banner" aria-label="Consimțământ cookie" bind:this={banner} tabindex="-1">
     <div class="cookie-copy">
       <strong>Folosim cookie-uri?</strong>
       <p>
