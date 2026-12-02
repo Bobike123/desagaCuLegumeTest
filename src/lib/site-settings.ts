@@ -17,6 +17,15 @@ export type SiteSettings = {
   showStockQuantity: boolean;
   orderRecipients: string[];
   hambarUrl: string;
+  /** Customers see the Hambar button only when this is on and the URL is set. */
+  hambarVisible: boolean;
+  /** Own delivery, cash to the driver. Prototype: saved only, checkout is still pickup-only. */
+  ownDelivery: boolean;
+  /** Lei. */
+  deliveryFee: number;
+  /** Lei; delivery is free from this order total. */
+  freeDeliveryFrom: number;
+  deliveryAreas: string;
   facebookUrl: string;
   instagramUrl: string;
   /** Top-bar link to the partner site; empty URL = hidden. */
@@ -40,6 +49,12 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   // This module ships to the browser: private default recipients live in server/site-settings.
   orderRecipients: ['desagaculegume@gmail.com'],
   hambarUrl: '',
+  hambarVisible: false,
+  ownDelivery: false,
+  // The amounts place_order charges today (20260620_guest_checkout.sql).
+  deliveryFee: 20,
+  freeDeliveryFrom: 150,
+  deliveryAreas: '',
   facebookUrl: 'https://www.facebook.com/desagaculegume/',
   instagramUrl: 'https://www.instagram.com/desaga_cu_legume/',
   partnerUrl: 'https://tinutulflutureluialbastru.ro/',
@@ -64,7 +79,10 @@ export function isValidDayHours(value: unknown): value is DayHours {
   );
 }
 
-const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value);
+export const MAX_LEI = 10000;
+export const DESAGA_HAMBAR_URL = 'https://hambar.ro/producator/desaga-culegume';
+
+const isHttpUrl =(value: string) => /^https?:\/\/\S+$/i.test(value);
 
 /** Merges a stored row over the defaults, dropping anything malformed. */
 export function normalizeSettings(raw: unknown): SiteSettings {
@@ -84,6 +102,10 @@ export function normalizeSettings(raw: unknown): SiteSettings {
     ? source.orderRecipients.filter((v): v is string => typeof v === 'string' && EMAIL_PATTERN.test(v))
     : [];
   const responseHours = Number(source.orderResponseHours);
+  const lei = (key: 'deliveryFee' | 'freeDeliveryFrom') => {
+    const value = source[key];
+    return typeof value === 'number' && value >= 0 && value <= MAX_LEI ? value : DEFAULT_SETTINGS[key];
+  };
 
   return {
     hours:
@@ -96,6 +118,11 @@ export function normalizeSettings(raw: unknown): SiteSettings {
     showStockQuantity: source.showStockQuantity === true,
     orderRecipients: recipients.length ? recipients : DEFAULT_SETTINGS.orderRecipients,
     hambarUrl: url('hambarUrl'),
+    hambarVisible: source.hambarVisible === true,
+    ownDelivery: source.ownDelivery === true,
+    deliveryFee: lei('deliveryFee'),
+    freeDeliveryFrom: lei('freeDeliveryFrom'),
+    deliveryAreas: text('deliveryAreas', true),
     facebookUrl: url('facebookUrl'),
     instagramUrl: url('instagramUrl'),
     partnerUrl: url('partnerUrl'),

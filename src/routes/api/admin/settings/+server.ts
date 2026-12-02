@@ -1,5 +1,5 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
-import { EMAIL_PATTERN, isValidDayHours, type SiteSettings } from '$lib/site-settings';
+import { EMAIL_PATTERN, isValidDayHours, MAX_LEI, type SiteSettings } from '$lib/site-settings';
 import { logRouteError } from '$lib/server/log';
 import { noStoreHeaders } from '$lib/server/pagination';
 import { clearSettingsCache, getSiteSettings, saveSiteSettings } from '$lib/server/site-settings';
@@ -42,6 +42,11 @@ function parseSettings(body: Record<string, unknown>): SiteSettings {
     showStockQuantity: booleanField(body, 'showStockQuantity'),
     orderRecipients,
     hambarUrl: urlField(body, 'hambarUrl', 'Linkul Hambar'),
+    hambarVisible: booleanField(body, 'hambarVisible'),
+    ownDelivery: booleanField(body, 'ownDelivery'),
+    deliveryFee: numberField(body, 'deliveryFee', { required: true, min: 0, max: MAX_LEI, fieldLabel: 'Taxa de livrare' }),
+    freeDeliveryFrom: numberField(body, 'freeDeliveryFrom', { required: true, min: 0, max: MAX_LEI, fieldLabel: 'Pragul de livrare gratuită' }),
+    deliveryAreas: stringField(body, 'deliveryAreas', { max: 300, fieldLabel: 'Zonele de livrare' }),
     facebookUrl: urlField(body, 'facebookUrl', 'Linkul Facebook'),
     instagramUrl: urlField(body, 'instagramUrl', 'Linkul Instagram'),
     partnerUrl: urlField(body, 'partnerUrl', 'Linkul partener'),

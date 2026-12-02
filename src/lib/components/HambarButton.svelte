@@ -4,7 +4,7 @@
   export let onDark = false;
 </script>
 
-{#if $siteSettings.hambarUrl}
+{#if $siteSettings.hambarUrl && $siteSettings.hambarVisible}
   <a class="hambar" class:on-dark={onDark} href={$siteSettings.hambarUrl} target="_blank" rel="noopener noreferrer">
     <i class="bi bi-truck" aria-hidden="true"></i>
     <span>Livrare acasă prin Hambar</span>

@@ -157,7 +157,7 @@
         </div>
 
         <a class="sal" href="https://reclamatiisal.anpc.ro/" target="_blank" rel="noopener noreferrer">
-          <img src="/images/shared/anpc-sal.png" alt="ANPC - Soluționarea alternativă a litigiilor (SAL)" width="250" height="50" loading="lazy" />
+          <img src="/images/shared/anpc-sal.png" alt="ANPC - Soluționarea alternativă a litigiilor (SAL)" width="201" height="50" loading="lazy" />
         </a>
       </div>
     </div>
@@ -404,13 +404,12 @@
     border-radius: var(--radius-sm);
   }
 
+  /* The file is 201x50. Forcing a 250px white box left blank bars either side. */
   .sal img {
     display: block;
-    width: 250px;
+    width: auto;
     max-width: 100%;
     height: 50px;
-    object-fit: contain;
-    background: #fff;
     border-radius: var(--radius-sm);
   }
 

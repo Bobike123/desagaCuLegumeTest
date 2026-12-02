@@ -3,7 +3,6 @@
   import CategorySlider from '$lib/components/CategorySlider.svelte';
   import EventCard from '$lib/components/EventCard.svelte';
   import { getAllProducts, normalizeProduct, sortProductPriority, type Product } from '$lib/stores/products';
-  import HambarButton from '$lib/components/HambarButton.svelte';
   import Seo from '$lib/components/Seo.svelte';
   import { formatCount } from '$lib/format';
   import { formatSchedule, phoneHref } from '$lib/site-settings';
@@ -285,7 +284,6 @@
           <a href="/contact" class="btn btn-outline-accent">
             <i class="bi bi-map" aria-hidden="true"></i> Hartă și contact
           </a>
-          <HambarButton />
         </div>
       </div>
 

@@ -56,6 +56,9 @@ describe('/api/admin/settings', () => {
     ['a script link', { hambarUrl: 'javascript:alert(1)' }],
     ['no order recipients', { orderRecipients: [] }],
     ['a bad contact email', { contactEmail: 'nu' }],
+    ['a negative delivery fee', { deliveryFee: -1 }],
+    ['a missing free-delivery threshold', { freeDeliveryFrom: '' }],
+    ['a non-boolean Hambar switch', { hambarVisible: 'da' }],
   ])('rejects %s', async (_name, override) => {
     const { upsert } = mockDb();
     expect((await put({ ...DEFAULT_SETTINGS, ...override })).status).toBe(400);

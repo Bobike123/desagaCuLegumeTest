@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { invalidateAll } from '$app/navigation';
-  import { formatSchedule, isValidDayHours, type SiteSettings } from '$lib/site-settings';
+  import { DESAGA_HAMBAR_URL, formatSchedule, isValidDayHours, MAX_LEI, type SiteSettings } from '$lib/site-settings';
+  import { formatMoney } from '$lib/format';
 
   const dayNames = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
 
@@ -19,6 +20,19 @@
   $: schedulePreview = hours.every(isValidDayHours)
     ? formatSchedule(hours)
     : 'Verifică orele: deschiderea trebuie să fie înaintea închiderii.';
+
+  // Plain-language state, so the owner (or Claude reading the page for her) can check it before saving.
+  $: deliverySummary = form
+    ? [
+        'Acum pe site: clienții ridică comanda de la rulotă și plătesc în numerar.',
+        form.hambarUrl && form.hambarVisible
+          ? 'Butonul Hambar este vizibil în coș, în subsol și pe pagina de legume.'
+          : 'Butonul Hambar este ascuns.',
+        form.ownDelivery
+          ? `Livrarea proprie este pregătită (${formatMoney(form.deliveryFee)}, gratuită de la ${formatMoney(form.freeDeliveryFrom)}, plata la șofer), dar nu apare încă la comandă.`
+          : 'Livrarea proprie este oprită.',
+      ].join(' ')
+    : '';
 
   function fill(settings: SiteSettings) {
     const { hours: week, orderRecipients, ...rest } = settings;
@@ -139,14 +153,62 @@
         </div>
       </section>
 
+      <section class="panel" aria-labelledby="delivery-title">
+        <h2 id="delivery-title">Livrare</h2>
+        <p class="preview-line" id="delivery-summary">{deliverySummary}</p>
+
+        <fieldset aria-describedby="hambar-help">
+          <legend>Livrare acasă prin Hambar (plata cu cardul pe Hambar)</legend>
+          <p class="help" id="hambar-help">
+            Clientul comandă și plătește pe hambar.ro, cu cardul; Hambar nu acceptă plata la livrare. Coletul pleacă prin
+            Sameday, comanda minimă este 50 lei. Butonul nu apare niciodată pe prima pagină.
+          </p>
+          <div class="formGrid">
+            <label class="full">
+              <span>Pagina DeSaga pe Hambar</span>
+              <input type="url" maxlength="300" placeholder={DESAGA_HAMBAR_URL} bind:value={form.hambarUrl} />
+            </label>
+            {#if form.hambarUrl !== DESAGA_HAMBAR_URL}
+              <button type="button" class="link-btn full" on:click={() => form && (form.hambarUrl = DESAGA_HAMBAR_URL)}>
+                Completează cu pagina DeSaga de pe Hambar
+              </button>
+            {/if}
+            <label class="check full">
+              <input type="checkbox" bind:checked={form.hambarVisible} />
+              Arată clienților butonul „Livrare acasă prin Hambar” (coș, subsol, pagina de legume)
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset aria-describedby="own-help">
+          <legend>Livrare proprie, plata în numerar la șofer</legend>
+          <p class="help" id="own-help">
+            În pregătire: se salvează, dar comanda de pe site rămâne doar cu ridicare de la rulotă până activăm livrarea.
+          </p>
+          <div class="formGrid">
+            <label class="check full">
+              <input type="checkbox" bind:checked={form.ownDelivery} />
+              Pregătește livrarea proprie cu plata la șofer
+            </label>
+            <label>
+              <span>Taxa de livrare (lei)</span>
+              <input type="number" min="0" max={MAX_LEI} step="0.01" required bind:value={form.deliveryFee} />
+            </label>
+            <label>
+              <span>Livrare gratuită de la (lei)</span>
+              <input type="number" min="0" max={MAX_LEI} step="0.01" required bind:value={form.freeDeliveryFrom} />
+            </label>
+            <label class="full">
+              <span>Zone și zile de livrare</span>
+              <textarea rows="2" maxlength="300" placeholder="Ex.: Cluj-Napoca și Florești, marți și vineri 16–19" bind:value={form.deliveryAreas}></textarea>
+            </label>
+          </div>
+        </fieldset>
+      </section>
+
       <section class="panel">
         <h2>Linkuri și subsol</h2>
         <div class="formGrid">
-          <label class="full">
-            <span>Pagina DeSaga pe Hambar (livrare acasă)</span>
-            <input type="url" maxlength="300" placeholder="https://" bind:value={form.hambarUrl} />
-            <small>Butonul „Livrare acasă prin Hambar” apare doar dacă e completat.</small>
-          </label>
           <label><span>Facebook</span><input type="url" maxlength="300" bind:value={form.facebookUrl} /></label>
           <label><span>Instagram</span><input type="url" maxlength="300" bind:value={form.instagramUrl} /></label>
           <label><span>Link partener (bara de sus)</span><input type="url" maxlength="300" bind:value={form.partnerUrl} /></label>
@@ -197,6 +259,43 @@
 
   .day .check {
     margin: 0;
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  fieldset + fieldset {
+    margin-top: 16px;
+  }
+
+  legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .help {
+    clear: both;
+    margin: 0 0 10px;
+    color: var(--muted, inherit);
+  }
+
+  .link-btn {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .check {

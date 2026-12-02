@@ -40,6 +40,17 @@ describe('site settings', () => {
     expect(settings.announcement).toBe('Închis 1 decembrie');
   });
 
+  it('keeps delivery hidden by default and drops bad amounts', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ hambarVisible: false, ownDelivery: false, deliveryFee: 20, freeDeliveryFrom: 150 });
+    const settings = normalizeSettings({ hambarVisible: 'true', deliveryFee: -5, freeDeliveryFrom: '0' });
+    expect(settings).toMatchObject({ hambarVisible: false, deliveryFee: 20, freeDeliveryFrom: 150 });
+    expect(normalizeSettings({ ownDelivery: true, deliveryFee: 0, freeDeliveryFrom: 99.5 })).toMatchObject({
+      ownDelivery: true,
+      deliveryFee: 0,
+      freeDeliveryFrom: 99.5,
+    });
+  });
+
   it('never exposes order recipients publicly', () => {
     expect(publicSettings(DEFAULT_SETTINGS)).not.toHaveProperty('orderRecipients');
   });
